@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recuperar senha · Sistema QTS</title><link rel="stylesheet" href="/static/css/qts.css"></head>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recuperar senha · SIEP</title><link rel="stylesheet" href="/static/css/qts.css"></head>
 <body class="login"><div class="card login-card">
   <div class="login-institutional-logos"><img src="/static/logos/logo_pmba.png" alt="Polícia Militar da Bahia"><img src="/static/logos/cfap.png" alt="CFAP"></div>
-  <div class="login-mark">QTS</div><span class="eyebrow">SEGURANÇA DA CONTA</span>
+  <img class="siep-wordmark-login" src="/static/logos/logo_SIEP.png" alt="SIEP — Sistema Integrado de Ensino da PMBA"><span class="eyebrow">SEGURANÇA DA CONTA</span>
   <h1>Esqueci a senha</h1><p>Informe o e-mail cadastrado. Enviaremos um link para criar uma nova senha.</p>
   {% if messages %}<div class="login-messages" role="status">{% for message in messages %}<p class="login-message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
   <form method="post">{% csrf_token %}<p><label for="email">E-mail cadastrado</label><input type="email" id="email" name="email" autocomplete="email" required></p><button class="login-button" type="submit">ENVIAR LINK DE RECUPERAÇÃO</button></form>

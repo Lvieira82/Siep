@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sistema QTS</title>
+<title>SIEP — Sistema Integrado de Ensino da PMBA</title>
 <link rel="stylesheet" href="{% static 'css/qts.css' %}">
 </head>
 <body>
@@ -25,7 +25,7 @@
         <span>{{ instituicao_atual.sigla|default:"PMBA" }}</span>
       {% endif %}
     </div>
-    <div><a class="brand" href="/">SISTEMA QTS</a><small>{% if instituicao_atual %}{{ instituicao_atual.sigla }} · {{ curso_atual.nome|default:"Selecione um curso" }}{% else %}AMBIENTE ACADÊMICO PMBA{% endif %}</small></div>
+    <div class="siep-topbar-brand"><a href="/" aria-label="Página inicial do SIEP"><img src="{% static 'logos/logo_SIEP.png' %}" alt="SIEP"></a><small>{% if instituicao_atual %}{{ instituicao_atual.sigla }} · {{ curso_atual.nome|default:"Selecione um curso" }}{% else %}AMBIENTE ACADÊMICO PMBA{% endif %}</small></div>
   </div>
   <div class="topbar-insignia">{% if request.user.perfil == "PROFESSOR" and request.user.dados_perfil.foto %}<img src="{% url 'foto_instrutor' request.user.id %}" alt="Foto de {{ request.user.nome }}" onerror="this.style.display='none';this.parentElement.classList.add('foto-indisponivel')">{% endif %}{% if request.user.perfil == "GESTAO" %}<span class="profile-placeholder-mini">C</span>{% elif not request.user.dados_perfil.foto %}<span class="profile-placeholder-mini">{{ request.user.nome|slice:":1"|upper }}</span>{% endif %}</div>
   <div class="topbar-user">

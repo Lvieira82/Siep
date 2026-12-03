@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redefinir senha · Sistema QTS</title><link rel="stylesheet" href="/static/css/qts.css"></head>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redefinir senha · SIEP</title><link rel="stylesheet" href="/static/css/qts.css"></head>
 <body class="login"><div class="card login-card">
   <div class="login-institutional-logos"><img src="/static/logos/logo_pmba.png" alt="Polícia Militar da Bahia"><img src="/static/logos/cfap.png" alt="CFAP"></div>
-  <div class="login-mark">QTS</div><span class="eyebrow">SEGURANÇA DA CONTA</span>
+  <img class="siep-wordmark-login" src="/static/logos/logo_SIEP.png" alt="SIEP — Sistema Integrado de Ensino da PMBA"><span class="eyebrow">SEGURANÇA DA CONTA</span>
   {% if invalido %}<h1>Link inválido ou expirado</h1><p>Solicite uma nova recuperação de senha.</p><a class="login-back-button" href="{% url 'recuperar_senha' %}">Solicitar outro link</a>
   {% else %}<h1>Criar nova senha</h1><p>Digite a nova senha duas vezes para confirmar.</p>
   {% if messages %}<div class="login-messages" role="alert">{% for message in messages %}<p class="login-message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}

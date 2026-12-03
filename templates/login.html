@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="pt-br">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sistema QTS · Acesso</title><link rel="stylesheet" href="/static/css/qts.css"></head>
+<title>SIEP · Acesso institucional</title><link rel="stylesheet" href="/static/css/qts.css"></head>
 <body class="login">
   <div class="card login-card">
     <div class="login-institutional-logos">
@@ -10,8 +10,8 @@
       {% elif logo_estatica %}<img src="{% static logo_estatica %}" alt="{{ instituicao.nome }}">
       {% elif instituicao %}<strong>{{ instituicao.sigla }}</strong>{% endif %}
     </div>
-    <div class="login-mark">QTS</div>
-    <span class="eyebrow">SISTEMA DE QUADRO DE TRABALHO SEMANAL</span>
+    {% if instituicao %}<div class="login-institution-name">{{ instituicao.nome }}</div>{% endif %}
+    <img class="siep-wordmark-login" src="{% static 'logos/logo_SIEP.png' %}" alt="SIEP — Sistema Integrado de Ensino da PMBA">
     <h1>Acesso ao sistema</h1>
     <p>Entre com seu e-mail institucional e senha.</p>
     <a class="login-back-button" href="/entrada/">&#8592; Voltar à escolha da instituição</a>
@@ -22,7 +22,7 @@
       {% csrf_token %}
       <p><label for="{{ form.email.id_for_label }}">E-mail</label>{{ form.email }}{% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</p>
       <p><label for="{{ form.senha.id_for_label }}">Senha</label>{{ form.senha }}{% for error in form.senha.errors %}<span class="field-error">{{ error }}</span>{% endfor %}<a class="forgot-password-link" href="{% url 'recuperar_senha' %}">Esqueci a senha</a></p>
-      <button class="login-button" type="submit">ENTRAR NO QTS</button>
+      <button class="login-button" type="submit">ENTRAR NO SISTEMA</button>
     </form>
     <style>.forgot-password-link{display:block;margin-top:8px;text-align:right;color:#6b4b2b;font-size:12px;font-weight:700;text-decoration:none}.forgot-password-link:hover{text-decoration:underline}</style>
     <script>

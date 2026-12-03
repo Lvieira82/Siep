@@ -1,4 +1,4 @@
-# QTS — Protótipo
+# SIEP — Sistema Integrado de Ensino da PMBA
 
 ## Executar
 ```bash

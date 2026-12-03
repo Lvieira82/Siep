@@ -1252,3 +1252,13 @@ button[class*="excluir"],a[class*="excluir"],
 .entry-footer{color:rgba(255,255,255,.75)}
 @media(max-width:700px){.entry-pmba-main{width:92px;height:92px}.entry-institutions{margin-top:22px}.institution-grid{grid-template-columns:1fr 1fr}.institution-choice-button{min-height:90px;padding:10px;gap:8px}.institution-choice-logo{width:54px;height:54px;flex-basis:54px}.institution-choice-copy strong{font-size:12px}}
 @media(max-width:460px){.institution-grid{grid-template-columns:1fr}.entry-hero h1{font-size:31px}.entry-page{padding:22px 14px}}
+
+
+/* Identidade visual SIEP — marca institucional */
+.siep-wordmark-login{display:block;width:min(100%,250px);height:auto;aspect-ratio:3/1;object-fit:contain;background:#000;border-radius:5px;margin:0 auto 12px;}
+.login-institution-name{font-size:14px;font-weight:800;line-height:1.35;text-align:center;color:#292522;margin:0 0 16px;}
+.siep-topbar-brand{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;}
+.siep-topbar-brand>a{display:block;width:150px;max-width:100%;background:#000;border-radius:4px;overflow:hidden;line-height:0;}
+.siep-topbar-brand img{display:block;width:100%;height:auto;}
+.siep-entry-wordmark{display:block;width:min(420px,78vw);height:auto;margin:14px auto 8px;background:#000;border-radius:6px;}
+@media(max-width:700px){.siep-topbar-brand>a{width:112px}.siep-entry-wordmark{width:min(340px,88vw)}}
