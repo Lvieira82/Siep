@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading">
+  <span class="eyebrow">ÁREA DO INSTRUTOR</span>
+  <h1>Lançamento de notas</h1>
+  <p>Registre e atualize as avaliações dos alunos das turmas e disciplinas vinculadas ao seu cadastro.</p>
+</section>
+
+<section class="panel">
+  <div class="section-title"><div><span class="step">01</span><div><h2>Selecionar turma e disciplina</h2><p>Somente suas turmas e disciplinas autorizadas são apresentadas.</p></div></div></div>
+  <form method="get" class="note-filter">
+    <label>Turma
+      <select name="turma" required onchange="this.form.submit()">
+        {% for t in turmas %}<option value="{{ t.id }}" {% if turma_selecionada.id == t.id %}selected{% endif %}>{{ t.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Disciplina
+      <select name="disciplina" required onchange="this.form.submit()">
+        {% for d in disciplinas %}<option value="{{ d.id }}" {% if disciplina_selecionada.id == d.id %}selected{% endif %}>{{ d.nome }}</option>{% endfor %}
+      </select>
+    </label>
+  </form>
+  {% if not turmas or not disciplinas %}<div class="empty-state">Não há turma ou disciplina vinculada ao seu cadastro para lançamento de notas.</div>{% endif %}
+</section>
+
+{% if turma_selecionada and disciplina_selecionada %}
+<section class="panel" style="margin-top:20px">
+  <div class="section-title"><div><span class="step">02</span><div><h2>Registrar avaliação</h2><p>{{ turma_selecionada.nome }} · {{ disciplina_selecionada.nome }}</p></div></div></div>
+  <form method="post" class="note-form">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="salvar_nota">
+    <input type="hidden" name="turma" value="{{ turma_selecionada.id }}">
+    <input type="hidden" name="disciplina" value="{{ disciplina_selecionada.id }}">
+    <label>Aluno
+      <select name="aluno" required><option value="">Selecione o aluno</option>{% for aluno in alunos %}<option value="{{ aluno.id }}">{{ aluno.nome }}{% if aluno.matricula %} · {{ aluno.matricula }}{% endif %}</option>{% endfor %}</select>
+    </label>
+    <label>Avaliação<input name="avaliacao" maxlength="120" placeholder="Ex.: Prova 1, Prova 2, Trabalho, Recuperação" required></label>
+    <label>Nota (0 a 10)<input name="nota" type="number" min="0" max="10" step="0.01" placeholder="Ex.: 7.50" required></label>
+    <label>Data<input name="data" type="date" value="{{ hoje|date:'Y-m-d' }}" required></label>
+    <label class="full">Observação<textarea name="observacao" rows="2" placeholder="Opcional"></textarea></label>
+    <button class="primary" type="submit">Salvar nota</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel" style="margin-top:20px">
+  <div class="section-title"><div><span class="step">03</span><div><h2>Notas lançadas</h2><p>As alterações são refletidas na área do aluno correspondente.</p></div></div></div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Aluno</th><th>Turma</th><th>Disciplina</th><th>Avaliação</th><th>Nota</th><th>Data</th></tr></thead>
+      <tbody>{% for nota in notas %}<tr><td>{{ nota.aluno.nome }}</td><td>{{ nota.turma.nome }}</td><td>{{ nota.disciplina.nome }}</td><td>{{ nota.avaliacao }}</td><td><strong>{{ nota.nota|floatformat:2 }}</strong></td><td>{{ nota.data|date:"d/m/Y" }}</td></tr>{% empty %}<tr><td colspan="6">Nenhuma nota lançada para os filtros selecionados.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+.page-heading{margin:4px 0 22px}.page-heading h1{margin:5px 0;font-size:30px}.page-heading p,.section-title p{color:#64748b;margin:4px 0}
+.note-filter,.note-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+.note-filter label,.note-form label{display:grid;gap:7px;font-weight:600;color:#344054}
+.note-filter select,.note-form input,.note-form select,.note-form textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:11px;background:#fff;font:inherit}
+.note-form .full{grid-column:1/-1}.note-form button{justify-self:start}
+.table-responsive{overflow-x:auto}.data-table{width:100%;border-collapse:collapse}.data-table th{background:#292522;color:#fff;text-align:left;padding:11px}.data-table td{padding:11px;border-bottom:1px solid #e7e1da}
+.empty-state{padding:18px;border-radius:10px;background:#f8f5f1;color:#675c51}
+</style>
+{% endblock %}

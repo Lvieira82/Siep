@@ -1,0 +1,62 @@
+<!doctype html>
+{% load static %}
+<html lang="pt-br">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursos · {{ instituicao.sigla }} · Sistema QTS</title>
+<link rel="stylesheet" href="{% static 'css/qts.css' %}">
+<style>
+.course-page{max-width:1080px;margin:42px auto;padding:0 22px}
+.course-brand{display:flex;justify-content:center;align-items:center;margin:8px auto 22px}
+.course-brand img{width:100px;height:100px;object-fit:contain;background:transparent}
+.course-heading{text-align:center;margin-bottom:28px}
+.course-heading .eyebrow{color:#b58b3d;font-weight:800;letter-spacing:.12em}
+.course-heading h1{margin:8px 0;color:#2d251f}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.course-card{display:flex;flex-direction:column;gap:10px;padding:24px;border:1px solid #ded4c8;border-radius:16px;background:#fff;color:#302820;text-decoration:none;box-shadow:0 8px 24px #3028200d;transition:transform .18s,box-shadow .18s}
+.course-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #30282018}
+.course-card strong{font-size:18px}.course-card small{color:#6e6258;line-height:1.5}
+.course-empty{padding:20px;background:#fff;border-radius:12px}
+.course-card-add{border:2px dashed #b58b3d;background:#fffdf9;justify-content:center;min-height:128px}
+.course-card-add strong{display:flex;align-items:center;gap:10px;color:#72501f}
+.course-add-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#f3eadb;color:#946b27;font-size:24px;line-height:1}
+.course-card-add:hover{border-style:solid;background:#fffaf0}
+</style>
+</head>
+<body>
+<main class="course-page">
+  <form method="post" action="{% url 'logout' %}?next=/entrada/" style="margin:0 0 16px">
+    {% csrf_token %}<button class="back" type="submit">← Sair e trocar de instituição</button>
+  </form>
+  <div class="course-brand">
+    {% if instituicao.logo %}
+      <img src="{{ instituicao.logo.url }}" alt="{{ instituicao.nome }}">
+    {% elif logo_estatica %}
+      <img src="{% static logo_estatica %}" alt="{{ instituicao.nome }}">
+    {% else %}
+      <strong>{{ instituicao.sigla }}</strong>
+    {% endif %}
+  </div>
+  <header class="course-heading">
+    <span class="eyebrow">{{ instituicao.sigla }} · UNIDADE DE ENSINO</span>
+    <h1>Selecione seu curso</h1>
+    <p>{{ instituicao.nome }} · Cursos disponíveis para o seu perfil de acesso.</p>
+  </header>
+  <section class="course-grid">
+    {% for curso in cursos %}
+      <a class="course-card" href="{% url 'selecionar_curso' curso.id %}">
+        <strong>{{ curso.nome }}</strong>
+        <small>{% if curso.descricao %}{{ curso.descricao }}{% else %}Acessar turmas, disciplinas e QTS{% endif %}</small>
+      </a>
+    {% empty %}
+      <p class="course-empty">Nenhum curso ativo está vinculado ao seu usuário nesta instituição. Solicite à Coordenação a liberação do acesso.</p>
+    {% endfor %}
+    {% if user.perfil == "GESTAO" or user.is_superuser %}
+      <a class="course-card course-card-add" href="{% url 'gerenciar_cursos' %}">
+        <strong><span aria-hidden="true" class="course-add-icon">＋</span> Adicionar cursos</strong>
+        <small>Cadastrar novos cursos nesta instituição, com acesso à gestão de turmas, disciplinas, professores, alunos e QTS.</small>
+      </a>
+    {% endif %}
+  </section>
+</main>
+</body></html>

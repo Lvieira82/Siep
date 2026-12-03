@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">COORDENAÇÃO</span><h1>Disciplinas e Cargas</h1><p>Cadastre disciplinas e defina a carga horária de cada turma.</p></div><a class="back" href="{% url 'gestao_dashboard' %}">← Painel</a></div>
+<div class="two-col">
+<section class="panel"><h2>Nova disciplina</h2><form method="post">{% csrf_token %}<input type="hidden" name="acao" value="disciplina">{{ form.as_p }}<button class="primary" type="submit">Cadastrar disciplina</button></form></section>
+<section class="panel"><h2>Vincular disciplina às turmas</h2><form method="post" id="form-vinculo">{% csrf_token %}<input type="hidden" name="acao" value="carga">
+  <p><label for="{{ carga_form.disciplina.id_for_label }}">Disciplina:</label>{{ carga_form.disciplina }}{% for error in carga_form.disciplina.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</p>
+  <div class="turmas-select-head"><strong>Turmas:</strong><label class="marcar-todas"><input type="checkbox" id="marcar-todas"> Marcar todas</label></div>
+  <div class="turmas-checkboxes" id="turmas-checkboxes">{{ carga_form.turmas }}{% for error in carga_form.turmas.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</div>
+  <p><label for="{{ carga_form.carga_prevista_minutos.id_for_label }}">Carga prevista (horas):</label>{{ carga_form.carga_prevista_minutos }}{% for error in carga_form.carga_prevista_minutos.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</p>
+  <button class="primary" type="submit">Vincular às turmas selecionadas</button>
+</form></section>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const master = document.getElementById("marcar-todas");
+  const container = document.getElementById("turmas-checkboxes");
+  if (!master || !container) return;
+  const boxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
+  master.addEventListener("change", () => boxes.forEach(box => box.checked = master.checked));
+  boxes.forEach(box => box.addEventListener("change", () => {
+    master.checked = boxes.length > 0 && boxes.every(item => item.checked);
+  }));
+});
+</script>
+</div>
+<section class="panel"><div class="section-title"><div><h2>Disciplinas cadastradas</h2></div><div class="action-inline"><a class="back" href="{% url 'disciplinas_pdf' %}" target="_blank" rel="noopener">Imprimir PDF</a><a class="back" href="{% url 'disciplinas_excel' %}">Exportar Excel</a></div></div><div class="scroll-table"><table><thead><tr><th>Disciplina</th><th>Código</th><th>Carga total</th><th>Turmas / Carga</th></tr></thead><tbody>{% for d in disciplinas %}<tr><td>{{ d.nome }}</td><td>{{ d.codigo|default:"—" }}</td><td>{{ d.carga_horaria_total|floatformat:2 }} h</td><td>{% for c in cargas %}{% if c.disciplina_id == d.id %}{{ c.turma.nome }} — {{ c.horas_previstas|floatformat:2 }} h{% if not forloop.last %}<br>{% endif %}{% endif %}{% endfor %}</td></tr>{% empty %}<tr><td colspan="4">Nenhuma disciplina cadastrada.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

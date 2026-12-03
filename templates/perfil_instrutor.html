@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel profile-panel">
+  <div class="page-head"><div><span class="eyebrow">ÁREA DO INSTRUTOR</span><h1>Editar perfil</h1><p>Atualize sua foto, seus dados pessoais e sua formação. As informações ficarão disponíveis para consulta exclusiva da Coordenação.</p></div><a class="nav-btn" href="{% url 'alterar_senha' %}">Alterar senha</a></div>
+  <form method="post" enctype="multipart/form-data" class="profile-form">
+    {% csrf_token %}
+    <div class="profile-photo-area">
+      {% if perfil.foto %}<img class="profile-preview" src="{% url 'foto_instrutor' request.user.id %}" alt="Foto do instrutor">{% else %}<div class="profile-preview profile-placeholder">{{ request.user.nome|slice:":1"|upper }}</div>{% endif %}
+      <div><h2>{{ request.user.nome }}</h2><p>{{ request.user.email }}{% if request.user.matricula %} · Matrícula {{ request.user.matricula }}{% endif %}</p><small>Foto JPG ou PNG, máximo 5 MB.</small></div>
+    </div>
+    {% for field in form %}
+      <div class="profile-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == "foto" %}
+          <input type="file" name="foto" id="{{ field.id_for_label }}" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+        {% else %}
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+    <section class="academic-section">
+      <h2>Formação acadêmica</h2>
+      <div id="formacoes-list">
+        {% for linha in linhas_formacao %}
+        <div class="formacao-row">
+          <div class="profile-field">
+            <label>Formação</label>
+            <select name="formacao_nivel_{{ forloop.counter0 }}" required>
+              <option value="">Selecione a formação</option>
+              {% for valor, rotulo in opcoes_formacao %}
+              <option value="{{ valor }}" {% if linha.nivel == valor %}selected{% endif %}>{{ rotulo }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="profile-field">
+            <label>Curso/Instituição</label>
+            <input type="text" name="formacao_instituicao_{{ forloop.counter0 }}" value="{{ linha.instituicao }}" maxlength="200" placeholder="Nome da instituição" required>
+          </div>
+          <button type="button" class="remove-formacao" aria-label="Remover formação">−</button>
+        </div>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="formacao_total" id="formacao-total" value="{{ linhas_formacao|length }}">
+      <button type="button" id="add-formacao" class="nav-btn">＋ Adicionar formação</button>
+    </section>
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const list = document.getElementById("formacoes-list");
+      const add = document.getElementById("add-formacao");
+      const total = document.getElementById("formacao-total");
+      if (!list || !add || !total) return;
+      function renumerar() {
+        list.querySelectorAll(".formacao-row").forEach((row, i) => {
+          row.querySelectorAll("select, input").forEach(field => {
+            if (field.name.startsWith("formacao_nivel_")) field.name = "formacao_nivel_" + i;
+            if (field.name.startsWith("formacao_instituicao_")) field.name = "formacao_instituicao_" + i;
+          });
+          const remove = row.querySelector(".remove-formacao");
+          if (remove) remove.style.display = list.querySelectorAll(".formacao-row").length > 1 ? "inline-flex" : "none";
+        });
+        total.value = list.querySelectorAll(".formacao-row").length;
+      }
+      add.addEventListener("click", function () {
+        if (list.querySelectorAll(".formacao-row").length >= 20) return;
+        const row = list.querySelector(".formacao-row").cloneNode(true);
+        row.querySelectorAll("input").forEach(field => field.value = "");
+        row.querySelectorAll("select").forEach(field => field.selectedIndex = 0);
+        list.appendChild(row);
+        renumerar();
+      });
+      list.addEventListener("click", function (event) {
+        const remove = event.target.closest(".remove-formacao");
+        if (remove && list.querySelectorAll(".formacao-row").length > 1) {
+          remove.closest(".formacao-row").remove();
+          renumerar();
+        }
+      });
+      renumerar();
+    });
+    </script>
+    {% if form.non_field_errors %}<div class="field-error">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="profile-actions"><button class="primary" type="submit">Salvar perfil</button><a class="nav-btn" href="{% url 'professor_qts' %}">Voltar à planilha</a></div>
+  </form>
+</section>
+{% endblock %}

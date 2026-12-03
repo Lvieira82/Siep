@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading">
+  <span class="eyebrow">ÁREA DO ALUNO</span>
+  <h1>Meu desempenho acadêmico</h1>
+  <p>Consulte suas notas e o Quadro de Trabalho Semanal disponibilizado pela Coordenação.</p>
+</section>
+
+<section class="panel" id="dados-aluno">
+  <div class="section-title"><div><span class="step">00</span><div><h2>Meus dados cadastrais</h2><p>Consulte seus dados pessoais e vínculos acadêmicos registrados no SIGEN.</p></div></div></div>
+  {% if perfil_aluno %}
+  <div class="student-grade-card"><h3>Dados pessoais</h3><div class="two-col">
+    <p><strong>Nome:</strong> {{ request.user.nome }}</p><p><strong>CPF:</strong> {{ perfil_aluno.cpf|default:"Não informado" }}</p>
+    <p><strong>Data de nascimento:</strong> {{ perfil_aluno.data_nascimento|date:"d/m/Y"|default:"Não informada" }}</p><p><strong>Telefone:</strong> {{ perfil_aluno.telefone|default:"Não informado" }}</p>
+    <p><strong>Município/UF:</strong> {{ perfil_aluno.municipio|default:"—" }}/{{ perfil_aluno.uf|default:"—" }}</p><p><strong>Responsável:</strong> {{ perfil_aluno.responsavel_nome|default:"Não informado" }}</p>
+  </div></div>
+  {% endif %}
+  {% for matricula in matriculas_academicas %}<div class="student-grade-card"><h3>Vínculo acadêmico</h3><p><strong>Instituição:</strong> {{ matricula.instituicao.nome }}</p><p><strong>Curso:</strong> {{ matricula.curso.nome }}</p><p><strong>Matrícula:</strong> {{ matricula.numero_matricula }}</p><p><strong>Turma:</strong> {{ matricula.turma|default:"Não definida" }}</p><p><strong>Situação:</strong> {{ matricula.get_situacao_display }}</p></div>{% endfor %}
+</section>
+
+<section class="panel" id="notas-aluno">
+  <div class="section-title">
+    <div><span class="step">01</span><div><h2>Visualizar notas</h2><p>Somente as notas vinculadas ao seu cadastro são exibidas nesta área.</p></div></div>
+    <span class="badge">{{ total_notas }} registro(s)</span>
+  </div>
+  {% for item in resumo %}
+    <div class="student-grade-card">
+      <div class="student-grade-heading">
+        <div><strong>{{ item.carga.turma.nome }}</strong><span>{{ item.carga.disciplina.nome }}</span></div>
+        {% if item.media != None %}<strong class="student-average">Média: {{ item.media|floatformat:2 }}</strong>{% else %}<span class="muted">Sem notas lançadas</span>{% endif %}
+      </div>
+      {% if item.notas %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Avaliação</th><th>Nota</th><th>Data</th><th>Professor</th></tr></thead>
+          <tbody>{% for nota in item.notas %}<tr><td>{{ nota.avaliacao }}</td><td><strong>{{ nota.nota|floatformat:2 }}</strong></td><td>{{ nota.data|date:"d/m/Y" }}</td><td>{{ nota.professor.nome }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="empty-state">Você ainda não possui turma vinculada ao seu cadastro.</div>
+  {% endfor %}
+</section>
+
+<section class="panel" id="qts-aluno" style="margin-top:22px">
+  <div class="section-title">
+    <div><span class="step">02</span><div><h2>Visualizar QTS</h2><p>O documento fica disponível após a Coordenação confirmar aulas da sua turma.</p></div></div>
+  </div>
+  {% if qts_disponivel %}
+    {% regroup aulas_publicadas by turma as turmas_publicadas %}
+    {% for grupo in turmas_publicadas %}
+      <div class="student-grade-card">
+        <h3>{{ grupo.grouper.nome }}</h3>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead><tr><th>Data</th><th>Horário</th><th>Disciplina</th><th>Instrutor</th></tr></thead>
+            <tbody>{% for aula in grupo.list %}<tr><td>{{ aula.data|date:"d/m/Y" }}</td><td>{{ aula.horario.hora_inicio|time:"H:i" }}–{{ aula.horario.hora_fim|time:"H:i" }}</td><td>{{ aula.disciplina.nome }}</td><td>{{ aula.professor.nome }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">O QTS ainda não foi disponibilizado pela Coordenação. Quando houver aulas confirmadas para sua turma, a consulta aparecerá aqui.</div>
+  {% endif %}
+</section>
+
+<style>
+.page-heading{margin:4px 0 22px}.page-heading h1{margin:5px 0;font-size:30px}.page-heading p,.section-title p{color:#64748b;margin:4px 0}
+.student-grade-card{border:1px solid #e2d8cc;border-radius:12px;padding:16px;margin-top:14px;background:#fff}
+.student-grade-heading{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.student-grade-heading div{display:grid;gap:4px}.student-grade-heading span,.muted{color:#64748b;font-size:13px}
+.student-average{color:#8a641d}.table-responsive{overflow-x:auto}.data-table{width:100%;border-collapse:collapse}.data-table th{background:#292522;color:#fff;text-align:left;padding:11px}.data-table td{padding:11px;border-bottom:1px solid #e7e1da}
+.empty-state{padding:18px;border-radius:10px;background:#f8f5f1;color:#675c51}
+.badge{border-radius:20px;background:#f4ead7;color:#76551e;padding:7px 12px;font-size:13px}
+</style>
+{% endblock %}

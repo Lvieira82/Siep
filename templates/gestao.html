@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="gestao-hero">
+  <div>
+    <span class="eyebrow">SISTEMA QTS · COORDENAÇÃO</span>
+    <h1>Painel da Coordenação</h1>
+    <p>Controle instrutores, turmas, disciplinas, preenchimento do QTS, disponibilidades e banco de horas.</p>
+  </div>
+  <div class="hero-period">
+    <small>Período atual</small>
+    {% if periodo %}
+      <strong>{{ periodo.inicio|date:"d/m/Y" }} — {{ periodo.fim|date:"d/m/Y" }}</strong>
+      <div>{% if periodo.aberto %}<span class="ok status-piscante">● Preenchimento aberto</span>{% else %}<span class="danger">● Período fechado</span>{% endif %}</div>
+    {% else %}
+      <strong>Nenhum período configurado</strong>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel qts-export-panel">
+  <div class="section-title"><div><h2>Configurar período do QTS</h2><p>Defina a validade do quadro e quando os instrutores podem fazer marcações.</p></div></div>
+  <form method="post" class="qts-export-form" id="periodo-qts-form">
+    {% csrf_token %}<input type="hidden" name="acao" value="configurar_periodo">
+    <div class="periodo-campos">
+      <label>Duração<select name="tipo_periodo" id="tipo-periodo"><option value="SEMANA" {% if periodo.tipo_periodo == 'SEMANA' %}selected{% endif %}>Uma semana</option><option value="QUINZENA" {% if periodo.tipo_periodo == 'QUINZENA' %}selected{% endif %}>Duas semanas</option><option value="MES" {% if not periodo or periodo.tipo_periodo == 'MES' %}selected{% endif %}>Mês inteiro</option><option value="PERSONALIZADO" {% if periodo.tipo_periodo == 'PERSONALIZADO' %}selected{% endif %}>Datas personalizadas</option></select></label>
+      <label>Início do período<input type="date" name="inicio" id="periodo-inicio" value="{% if periodo %}{{ periodo.inicio|date:'Y-m-d' }}{% else %}{{ hoje|date:'Y-m-d' }}{% endif %}" required></label>
+      <label id="fim-wrap">Fim do período<input type="date" name="fim" id="periodo-fim" value="{% if periodo %}{{ periodo.fim|date:'Y-m-d' }}{% endif %}"></label>
+      <label>Abertura das marcações<input type="datetime-local" name="abertura_preenchimento" value="{% if periodo.abertura_preenchimento %}{{ periodo.abertura_preenchimento|date:'Y-m-d\\TH:i' }}{% endif %}"></label>
+      <label>Fechamento das marcações<input type="datetime-local" name="fechamento_preenchimento" value="{% if periodo.fechamento_preenchimento %}{{ periodo.fechamento_preenchimento|date:'Y-m-d\\TH:i' }}{% endif %}"></label>
+    </div>
+    <p class="nota">No Modo Restritivo, os limites são contados por turma e disciplina, somando todos os instrutores e sem vinculação a turnos ou horários: limites individualizados definidos na tabela abaixo. A Coordenação poderá autorizar excedentes. No Modo Livre, permanecem as regras flexíveis.</p>
+    <div class="periodo-campos" style="margin-top:16px">
+      <label>Modo de funcionamento<select name="modo"><option value="LIVRE" {% if not periodo or periodo.modo == 'LIVRE' %}selected{% endif %}>Modo Livre</option><option value="RESTRITIVO" {% if periodo.modo == 'RESTRITIVO' %}selected{% endif %}>Modo Restritivo</option></select></label>
+      <label>Mínimo de aulas por semana<input type="number" name="min_aulas_semana" min="0" step="1" value="{% if periodo %}{{ periodo.min_aulas_semana }}{% else %}0{% endif %}" placeholder="Ex.: 4"></label>
+      <div class="nota" style="grid-column:1/-1;margin-top:8px">
+        Os limites abaixo são definidos pela Coordenação para cada turma e disciplina.
+        Deixe um campo em branco para não aplicar limite naquele critério. As quantidades
+        são somadas entre todos os instrutores e não dependem do turno ou horário.
+      </div>
+      <div style="grid-column:1/-1;overflow-x:auto;border:1px solid #ded5ca;border-radius:10px;padding:12px;background:#fff">
+        <h3 style="margin:0 0 10px">Limites por turma e disciplina</h3>
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:#292522;color:#fff">
+            <th style="padding:10px;text-align:left">Turma</th><th style="padding:10px;text-align:left">Disciplina</th>
+            <th style="padding:10px;text-align:left">Máximo por dia</th><th style="padding:10px;text-align:left">Máximo por semana</th>
+          </tr></thead><tbody>
+          {% for carga in cargas_restritivas %}
+            <tr style="border-bottom:1px solid #e7e0d8">
+              <td style="padding:8px">{{ carga.turma.nome }}</td><td style="padding:8px">{{ carga.disciplina.nome }}</td>
+              <td style="padding:8px"><input type="number" name="limite_dia_{{ carga.id }}" min="1" step="1" value="{% if carga.limite_aulas_dia != None %}{{ carga.limite_aulas_dia }}{% endif %}" placeholder="Sem limite" style="width:120px"></td>
+              <td style="padding:8px"><input type="number" name="limite_semana_{{ carga.id }}" min="1" step="1" value="{% if carga.limite_aulas_semana != None %}{{ carga.limite_aulas_semana }}{% endif %}" placeholder="Sem limite" style="width:120px"></td>
+            </tr>
+          {% empty %}<tr><td colspan="4" style="padding:12px">Cadastre as associações de turma e disciplina para configurar os limites.</td></tr>{% endfor %}
+          </tbody></table></div>
+    </div>
+    <div class="periodo-acoes" style="display:flex; align-items:flex-end; gap:18px; flex-wrap:wrap; margin-top:18px;">
+      <label class="ativar-periodo" style="display:flex; align-items:center; gap:8px; margin-right:auto;">
+        <input type="checkbox" name="ativo" {% if periodo.ativo or not periodo %}checked{% endif %}> Ativar período
+      </label>
+      <div class="limite-aulas-inline" style="display:flex; align-items:flex-end; gap:12px; padding:10px 14px; border:1px solid #d8cfc5; border-radius:8px; background:#faf8f5;">
+        <label for="max-aulas-seguidas" style="display:flex; flex-direction:column; gap:6px; font-weight:600; color:#292522; min-width:145px;">
+          Máx. de aulas seguidas (Modo Livre)
+          <input type="number" name="max_aulas_seguidas" id="max-aulas-seguidas" min="1" step="1"
+            value="{% if periodo and periodo.max_aulas_seguidas %}{{ periodo.max_aulas_seguidas }}{% endif %}"
+            placeholder="Ex.: 4" {% if periodo and not periodo.max_aulas_seguidas %}disabled{% endif %}
+            style="width:145px; padding:9px 10px; border:1px solid #cbd5e1; border-radius:6px; background:white;">
+        </label>
+        <label class="ilimitadas-inline" style="display:flex; align-items:center; gap:6px; padding:10px 0; white-space:nowrap;">
+          <input type="checkbox" name="aulas_ilimitadas" id="aulas-ilimitadas" {% if not periodo or not periodo.max_aulas_seguidas %}checked{% endif %}> Ilimitada
+        </label>
+      </div>
+      <button type="submit" style="min-width:180px; min-height:42px;">Salvar período</button>
+    </div>
+  </form>
+</section>
+
+<section class="stats">
+  <div class="stat"><span>Professores</span><strong>{{ stats.professores }}</strong><small>cadastros ativos</small></div>
+  <div class="stat"><span>Turmas</span><strong>{{ stats.turmas }}</strong><small>turmas ativas</small></div>
+  <div class="stat"><span>Disciplinas</span><strong>{{ stats.disciplinas }}</strong><small>disciplinas ativas</small></div>
+  <div class="stat"><span>Aulas pendentes</span><strong>{{ stats.marcadas }}</strong><small>aguardando conferência</small></div>
+  <div class="stat"><span>Aulas confirmadas</span><strong>{{ stats.confirmadas }}</strong><small>horas computadas</small></div>
+</section>
+
+<div class="action-title">
+  <div><h2>Atalhos de Gestão</h2><p>Escolha a operação que deseja realizar.</p></div>
+</div>
+
+<section class="menu-grid">
+  <a class="menu-card" href="{% url 'gerenciar_cursos' %}">
+    <div class="icon">🏫</div><b>Cursos da instituição</b><span>Crie novos cursos e organize as formações desta unidade de ensino.</span>
+  </a>
+  <a class="menu-card" href="{% url 'cadastro_professor' %}">
+    <div class="icon">👤</div><b>Instrutores</b><span>Cadastre instrutores, matrícula, turma e disciplina(s).</span>
+  </a>
+  <a class="menu-card" href="{% url 'cadastro_turmas' %}">
+    <div class="icon">▤</div><b>Turmas</b><span>Cadastre e mantenha os pelotões disponíveis.</span>
+  </a>
+  <a class="menu-card" href="{% url 'cadastro_disciplinas' %}">
+    <div class="icon">◈</div><b>Disciplinas</b><span>Cadastre disciplinas e vincule a carga de cada turma.</span>
+  </a>
+  <a class="menu-card" href="{% url 'acompanhamento_professores' %}">
+    <div class="icon">◷</div><b>Aulas dos Instrutores</b><span>Acompanhe aulas marcadas, confirmadas e horas computadas.</span>
+  </a>
+  <a class="menu-card" href="{% url 'disponibilidades' %}">
+    <div class="icon">◌</div><b>Disponibilidades</b><span>Analise os horários solicitados e libere vagas quando necessário.</span>
+  </a>
+  <a class="menu-card" href="{% url 'qts_andamento' %}">
+    <div class="icon">▦</div><b>QTS em andamento</b><span>Veja as aulas marcadas, confira documentos e confirme ou exclua lançamentos.</span>
+  </a>
+  <a class="menu-card" href="{% url 'relatorios' %}">
+    <div class="icon">▤</div><b>Relatórios e estatísticas</b><span>Consulte produção, aulas confirmadas e evolução do banco de horas.</span>
+  </a>
+  <a class="menu-card" href="{% url 'cadastro_instrutor_chefe' %}">
+    <div class="icon">♙</div><b>Instrutor-chefe</b><span>Cadastre ou atualize o nome que será impresso no quadro horário (PDF).</span>
+  </a>
+</section>
+
+<section class="panel qts-export-panel">
+  <div class="section-title"><div><div><h2>Imprimir quadro horário (PDF)</h2><p>Selecione a turma e a semana para gerar o quadro atualizado.</p></div></div></div>
+  <form method="get" action="{% url 'imprimir_qts_pdf' %}" class="qts-export-form qts-pdf-form">
+    <div class="qts-pdf-fields">
+      <label>Turma<select name="turma_id" required><option value="">Selecione a turma</option>{% for turma in turmas %}<option value="{{ turma.id }}">{{ turma.nome }}</option>{% endfor %}</select></label>
+      <label>Semana de referência<input type="date" name="semana" value="{{ hoje|date:'Y-m-d' }}" required></label>
+    </div>
+    <div class="qts-pdf-actions">
+      <button type="submit" name="modo" value="salvar" class="qts-save-pdf">Salvar PDF</button>
+      <button type="submit" name="modo" value="imprimir" formtarget="_blank" class="secondary">Imprimir</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="section-title">
+    <div><div><h2>Banco de horas</h2><p>Controle de carga por turma e disciplina.</p></div></div>
+    <span class="badge">Somente confirmações geram horas</span>
+  </div>
+  <div class="action-inline" style="margin:12px 0 16px">
+    <a class="back" href="{% url 'banco_horas_pdf' %}">Imprimir PDF</a>
+    <a class="back" href="{% url 'banco_horas_excel' %}">Exportar Excel</a>
+  </div>
+  <div class="scroll-table">
+    <table>
+      <thead><tr><th>Turma</th><th>Disciplina</th><th>Previstas</th><th>Confirmadas</th><th>Restantes</th></tr></thead>
+      <tbody>
+      {% for c,cumpr,rest in resumo %}
+        <tr>
+          <td>{{ c.turma }}</td><td>{{ c.disciplina }}</td>
+          <td>{{ c.horas_previstas|floatformat:2 }} h</td>
+          <td class="hours-ok">{{ cumpr|floatformat:2 }} h</td>
+          <td>{{ rest|floatformat:2 }} h</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Nenhuma carga horária cadastrada.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</section>
+<script>
+(function(){
+  const tipo=document.getElementById("tipo-periodo");
+  const inicio=document.getElementById("periodo-inicio");
+  const fim=document.getElementById("periodo-fim");
+  const fimWrap=document.getElementById("fim-wrap");
+  const ilimitadas=document.getElementById("aulas-ilimitadas");
+  const limiteAulas=document.getElementById("max-aulas-seguidas");
+  if(ilimitadas && limiteAulas){
+    function atualizarLimite(){ limiteAulas.disabled=ilimitadas.checked; if(ilimitadas.checked) limiteAulas.value=""; }
+    ilimitadas.addEventListener("change",atualizarLimite);
+    atualizarLimite();
+  }
+  if(!tipo || !inicio || !fim || !fimWrap) return;
+  function atualizarFim(){
+    const personalizado=tipo.value==="PERSONALIZADO";
+    fimWrap.style.display=personalizado ? "" : "none";
+    fim.required=personalizado;
+    if(personalizado || !inicio.value) return;
+    const d=new Date(inicio.value+"T12:00:00");
+    if(tipo.value==="SEMANA") d.setDate(d.getDate()+6);
+    else if(tipo.value==="QUINZENA") d.setDate(d.getDate()+13);
+    else { d.setMonth(d.getMonth()+1); d.setDate(0); }
+    fim.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  tipo.addEventListener("change",atualizarFim);
+  inicio.addEventListener("change",atualizarFim);
+  atualizarFim();
+})();
+</script>
+{% endblock %}

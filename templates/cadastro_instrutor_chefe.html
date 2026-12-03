@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel" style="max-width:820px;margin:28px auto;padding:28px">
+  <div class="section-title"><div><h1>Cadastro do instrutor-chefe</h1><p>Os dados abaixo ficam salvos e o nome é carregado automaticamente na assinatura do PDF do QTS.</p></div></div>
+  <form method="post" class="form-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+    {% csrf_token %}
+    <label style="grid-column:1/-1">Nome completo<input type="text" name="nome" value="{{ chefe.nome|default:'' }}" placeholder="Nome do instrutor-chefe" maxlength="150" required></label>
+    <label>Graduação<select name="graduacao" required><option value="">Selecione a graduação</option><option value="Ten PM" {% if chefe.graduacao == "Ten PM" %}selected{% endif %}>Ten PM</option><option value="Cap PM" {% if chefe.graduacao == "Cap PM" %}selected{% endif %}>Cap PM</option><option value="Maj PM" {% if chefe.graduacao == "Maj PM" %}selected{% endif %}>Maj PM</option><option value="Ten Cel PM" {% if chefe.graduacao == "Ten Cel PM" %}selected{% endif %}>Ten Cel PM</option><option value="Cel PM" {% if chefe.graduacao == "Cel PM" %}selected{% endif %}>Cel PM</option></select></label>
+    <label>Matrícula<input type="text" name="matricula" value="{{ chefe.matricula|default:'' }}" placeholder="Matrícula funcional"></label>
+    <div style="grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="submit">Salvar cadastro</button><a class="back" href="{% url 'gestao_dashboard' %}">Voltar à Gestão</a></div>
+  </form>
+  {% if chefe %}<p style="margin-top:20px;color:#52616f">Cadastro atual: <strong>{{ chefe.nome }}</strong>. Ao trocar o nome aqui, os próximos PDFs usarão automaticamente o novo responsável.</p>{% endif %}
+</section>
+{% endblock %}

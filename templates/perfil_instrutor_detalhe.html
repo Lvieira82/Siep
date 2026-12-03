@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <div class="page-head"><div><span class="eyebrow">ACESSO RESTRITO À COORDENAÇÃO</span><h1>Perfil do instrutor</h1><p>Dados informados pelo instrutor e última atualização.</p></div><a class="nav-btn" href="{% url 'perfis_instrutores_coordenacao' %}">← Voltar à lista</a></div>
+  <div class="profile-photo-area">
+    {% if perfil.foto %}<img class="profile-preview" src="{% url 'foto_instrutor' professor.id %}" alt="Foto de {{ professor.nome }}">{% else %}<div class="profile-preview profile-placeholder">{{ professor.nome|slice:":1"|upper }}</div>{% endif %}
+    <div><h2>{{ professor.nome }}</h2><p>{{ professor.email }} · Matrícula: {{ professor.matricula|default:"Não informada" }}</p><p>Turma: {{ professor.turma|default:"Não vinculada" }}</p><p>Última atualização: {{ perfil.atualizado_em|date:"d/m/Y H:i" }}</p></div>
+  </div>
+  <dl class="profile-details">
+    <dt>Telefone</dt><dd>{{ perfil.telefone|default:"Não informado" }}</dd>
+    <dt>Data de nascimento</dt><dd>{{ perfil.data_nascimento|date:"d/m/Y"|default:"Não informada" }}</dd>
+    <dt>Endereço</dt><dd>{{ perfil.endereco|default:"Não informado" }}</dd>
+    <dt>Formação acadêmica</dt><dd>
+      {% for formacao in perfil.formacoes.all %}
+        <div><strong>{{ formacao.get_nivel_display }}</strong> — {{ formacao.instituicao }}</div>
+      {% empty %}{% if perfil.formacao_academica %}{{ perfil.formacao_academica|linebreaksbr }}{% else %}Não informado{% endif %}{% endfor %}
+    </dd>
+    <dt>Cursos e certificações</dt><dd>{{ perfil.cursos_certificacoes|default:"Não informado"|linebreaksbr }}</dd>
+    <dt>Experiência profissional</dt><dd>{{ perfil.experiencia_profissional|default:"Não informado"|linebreaksbr }}</dd>
+    <dt>Outras informações</dt><dd>{{ perfil.outras_informacoes|default:"Não informado"|linebreaksbr }}</dd>
+  </dl>
+</section>
+{% endblock %}

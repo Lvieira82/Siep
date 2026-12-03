@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel profile-panel">
+  <div class="page-head"><div><span class="eyebrow">SEGURANÇA DA CONTA</span><h1>Alterar senha</h1><p>Escolha uma senha nova e mantenha seu acesso protegido.</p></div></div>
+  <form method="post" class="profile-form" style="grid-template-columns:minmax(0,1fr);max-width:560px">
+    {% csrf_token %}
+    {% for field in form %}<div class="profile-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}
+    <div class="profile-actions"><button class="primary" type="submit">Salvar nova senha</button><a class="nav-btn" href="{% url 'editar_perfil_instrutor' %}">Voltar ao perfil</a></div>
+  </form>
+</section>
+{% endblock %}

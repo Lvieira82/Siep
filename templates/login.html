@@ -1,0 +1,55 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistema QTS · Acesso</title><link rel="stylesheet" href="/static/css/qts.css"></head>
+<body class="login">
+  <div class="card login-card">
+    <div class="login-institutional-logos">
+      {% if instituicao.logo %}<img src="{{ instituicao.logo.url }}" alt="{{ instituicao.nome }}">
+      {% elif logo_estatica %}<img src="{% static logo_estatica %}" alt="{{ instituicao.nome }}">
+      {% elif instituicao %}<strong>{{ instituicao.sigla }}</strong>{% endif %}
+    </div>
+    <div class="login-mark">QTS</div>
+    <span class="eyebrow">SISTEMA DE QUADRO DE TRABALHO SEMANAL</span>
+    <h1>Acesso ao sistema</h1>
+    <p>Entre com seu e-mail institucional e senha.</p>
+    <a class="login-back-button" href="/entrada/">&#8592; Voltar à escolha da instituição</a>
+    {% if messages %}<div class="login-messages" role="alert">{% for message in messages %}<p class="login-message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    <form method="post">
+      {% if instituicao %}<input type="hidden" name="instituicao" value="{{ instituicao.slug }}">{% endif %}
+      <input type="hidden" name="perfil" value="{{ perfil_escolhido }}">
+      {% csrf_token %}
+      <p><label for="{{ form.email.id_for_label }}">E-mail</label>{{ form.email }}{% for error in form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</p>
+      <p><label for="{{ form.senha.id_for_label }}">Senha</label>{{ form.senha }}{% for error in form.senha.errors %}<span class="field-error">{{ error }}</span>{% endfor %}<a class="forgot-password-link" href="{% url 'recuperar_senha' %}">Esqueci a senha</a></p>
+      <button class="login-button" type="submit">ENTRAR NO QTS</button>
+    </form>
+    <style>.forgot-password-link{display:block;margin-top:8px;text-align:right;color:#6b4b2b;font-size:12px;font-weight:700;text-decoration:none}.forgot-password-link:hover{text-decoration:underline}</style>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const password = document.querySelector('.login-card input[type="password"]');
+        if (!password) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "password-toggle-wrap";
+        password.parentNode.insertBefore(wrapper, password);
+        wrapper.appendChild(password);
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "password-toggle";
+        toggle.setAttribute("aria-label", "Mostrar senha");
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+        toggle.addEventListener("click", function () {
+          const show = password.type === "password";
+          password.type = show ? "text" : "password";
+          toggle.setAttribute("aria-label", show ? "Ocultar senha" : "Mostrar senha");
+          toggle.setAttribute("aria-pressed", String(show));
+          toggle.classList.toggle("is-visible", show);
+        });
+        wrapper.appendChild(toggle);
+      });
+    </script>
+    
+  </div>
+</body>
+</html>

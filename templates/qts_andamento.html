@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>QTS em andamento</h1><p>Quadro semanal da Coordenação. Você pode desmarcar, substituir a disciplina/instrutor ou deixar o horário vago, inclusive após o encerramento do preenchimento.</p></div>
+  <a class="back" href="{% url 'gestao_dashboard' %}">← Voltar ao painel</a>
+</div>
+<div class="status">
+  {% if periodo %}<b>Período:</b> {{ periodo }} — {% if periodo.aberto %}<span class="ok">ABERTO</span>{% else %}<span class="danger">FECHADO</span>{% endif %}{% else %}<span class="danger">Nenhum período configurado</span>{% endif %}
+</div>
+
+<section class="panel">
+  <form method="get" class="qts-management-filters" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:18px">
+    <div><label for="turma">Turma</label><select id="turma" name="turma" required>
+      {% for t in turmas %}<option value="{{ t.id }}" {% if turma_selecionada and t.id == turma_selecionada.id %}selected{% endif %}>{{ t.nome }}</option>{% endfor %}
+    </select></div>
+    <input type="hidden" name="semana" value="{{ semana_inicio|date:'Y-m-d' }}">
+    <button type="submit" class="primary">Exibir turma</button>
+  </form>
+  <div class="sheet-toolbar">
+    <div><span class="eyebrow">GRADE SEMANAL DA COORDENAÇÃO</span><h2>{% if turma_selecionada %}{{ turma_selecionada.nome }}{% else %}Nenhuma turma cadastrada{% endif %}</h2><p>Selecione o instrutor e a disciplina em cada horário para inserir ou substituir uma aula.</p></div>
+    <div class="week-nav">
+      <a class="nav-btn" href="?turma={{ turma_selecionada.id }}&semana={{ semana_anterior|date:'Y-m-d' }}">‹ Semana anterior</a>
+      <div class="week-label">{{ semana_inicio|date:"d/m" }} — {{ semana_fim|date:"d/m/Y" }}</div>
+      <a class="nav-btn" href="?turma={{ turma_selecionada.id }}&semana={{ semana_proxima|date:'Y-m-d' }}">Próxima semana ›</a>
+    </div>
+    {% if turma_selecionada %}
+    <form method="post" id="form-desmarcar-tudo" style="margin-top:12px;text-align:right" data-confirm-title="Desmarcar todas as aulas" data-confirm-message="Deseja desmarcar TODAS as aulas desta turma na semana exibida, inclusive as confirmadas? Os horários ficarão vagos.">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="desmarcar_tudo">
+      <input type="hidden" name="turma_id" value="{{ turma_selecionada.id }}">
+      <input type="hidden" name="semana" value="{{ semana_inicio|date:'Y-m-d' }}">
+      <button type="submit" class="coord-vacant" style="width:auto;padding:10px 16px;font-weight:700">Desmarcar tudo desta semana</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="legend">
+    <span><i class="legend-free"></i> Horário vago</span>
+    <span><i class="legend-mine"></i> Aula marcada</span>
+    <span><i class="legend-confirmed"></i> Aula confirmada</span>
+    <span><i class="legend-busy"></i> Feriado/indisponível</span>
+  </div>
+  <style>
+    .qts-management-grid { width:100%; min-width:1050px; border-collapse:separate; border-spacing:1px; }
+    .qts-management-grid td { min-width:180px; height:145px; vertical-align:top; padding:8px; background:#d9f2df; }
+    .qts-management-grid td.has-lesson { background:#ffe0e0; }
+    .qts-management-grid td.is-confirmed { background:#dcecff; }
+    .qts-management-grid td.is-holiday { background:#e8e8e8; }
+    .qts-management-grid .time-cell { min-width:65px; }
+    .coord-cell-title { font-size:12px; font-weight:800; margin-bottom:6px; }
+    .coord-cell-meta { font-size:11px; margin-bottom:7px; }
+    .coord-cell-form { display:grid; gap:5px; }
+    .coord-cell-form select { width:100%; min-width:0; padding:5px; font-size:11px; }
+    .coord-cell-form button { width:100%; padding:6px; font-size:11px; }
+    .coord-vacant { background:#a71919;color:white;border:0;border-radius:5px; }
+    .coord-save { background:#24211f;color:white;border:0;border-radius:5px; }
+    .coord-holiday { color:#555; font-weight:700; }
+    @media(max-width:760px) { .qts-management-grid { min-width:1000px; } }
+  </style>
+  <div class="sheet-scroll">
+    <table class="qts-week qts-management-grid">
+      <thead><tr><th class="time-head">HORÁRIO</th>{% for dia in dias_semana %}<th class="{% if dia == today %}today{% endif %}"><span>{{ dia|date:"D"|upper }}</span><strong>{{ dia|date:"d/m" }}</strong></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in grade %}
+        <tr><th class="time-cell">{{ row.inicio|time:"H:i" }}<small>{{ row.fim|time:"H:i" }}</small></th>
+        {% for cell in row.cells %}
+          <td class="{% if cell.aula and cell.aula.status == 'CONFIRMADA' %}is-confirmed{% elif cell.aula %}has-lesson{% elif cell.feriado %}is-holiday{% endif %}">
+            {% if cell.feriado %}
+              <div class="coord-holiday">FERIADO</div><small>{{ cell.feriado }}</small>
+            {% elif cell.horario and turma_selecionada %}
+              {% if cell.aula %}
+                <div class="coord-cell-title">{{ cell.aula.disciplina.nome }}</div>
+                <div class="coord-cell-meta">{{ cell.aula.professor.nome }}<br>{{ cell.aula.get_status_display }}</div>
+              {% else %}
+                <div class="coord-cell-title">HORÁRIO VAGO</div>
+                <div class="coord-cell-meta">{{ cell.data|date:"d/m/Y" }} · {{ cell.horario.hora_inicio|time:"H:i" }}–{{ cell.horario.hora_fim|time:"H:i" }}</div>
+              {% endif %}
+              <form method="post" class="coord-cell-form">
+                {% csrf_token %}
+                <input type="hidden" name="turma_id" value="{{ turma_selecionada.id }}">
+                <input type="hidden" name="data" value="{{ cell.data|date:'Y-m-d' }}">
+                <input type="hidden" name="horario_id" value="{{ cell.horario.id }}">
+                <input type="hidden" name="semana" value="{{ semana_inicio|date:'Y-m-d' }}">
+                <select name="disciplina_id" aria-label="Disciplina" required>
+                  <option value="">Escolher disciplina</option>
+                  {% for d in disciplinas %}<option value="{{ d.id }}" {% if cell.aula and cell.aula.disciplina_id == d.id %}selected{% endif %}>{{ d.nome }}</option>{% endfor %}
+                </select>
+                <select name="professor_id" aria-label="Instrutor" required>
+                  <option value="">Escolher instrutor</option>
+                  {% for p in professores %}<option value="{{ p.id }}" {% if cell.aula and cell.aula.professor_id == p.id %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}
+                </select>
+                <button class="coord-save" name="acao" value="substituir" type="submit">{% if cell.aula %}Substituir/editar aula{% else %}Inserir aula{% endif %}</button>
+                {% if cell.aula %}<button class="coord-vacant" name="acao" value="vaga" type="submit" data-confirm-title="Desmarcar aula" data-confirm-message="Deseja desmarcar esta aula e deixar o horário vago?">Desmarcar / deixar vago</button>{% endif %}
+              </form>
+            {% else %}<span>—</span>{% endif %}
+          </td>
+        {% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="sheet-help">A Coordenação pode ajustar o quadro mesmo depois do prazo. Aulas inseridas ou substituídas ficam como marcadas e só contam no banco de horas após confirmação. Ao deixar um horário vago, a marcação anterior é excluída do quadro.</p>
+</section>
+
+<div class="qts-confirm-overlay" id="qts-confirm-overlay" aria-hidden="true">
+  <section class="qts-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="qts-confirm-title" aria-describedby="qts-confirm-message">
+    <div class="qts-confirm-header"><span class="qts-confirm-icon">!</span><div><span class="qts-confirm-eyebrow">SISTEMA QTS · COORDENAÇÃO</span><h2 id="qts-confirm-title">Confirmar ação</h2></div></div>
+    <p id="qts-confirm-message">Confirme se deseja continuar.</p>
+    <div class="qts-confirm-warning"><strong>Atenção:</strong> esta ação altera o quadro semanal. Verifique antes de continuar.</div>
+    <div class="qts-confirm-actions"><button type="button" class="qts-confirm-cancel" id="qts-confirm-cancel">Cancelar</button><button type="button" class="qts-confirm-accept" id="qts-confirm-accept">Sim, continuar</button></div>
+  </section>
+</div>
+<style>
+.qts-confirm-overlay{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(18,15,13,.68);backdrop-filter:blur(3px)}
+.qts-confirm-overlay.is-visible{display:flex}
+.qts-confirm-dialog{width:min(100%,490px);background:#fffdfa;border:1px solid #d5b16b;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.35);overflow:hidden;color:#292421;animation:qts-confirm-in .16s ease-out}
+.qts-confirm-header{display:flex;align-items:center;gap:14px;padding:22px 24px;background:#292421;color:#fff;border-bottom:3px solid #cba45d}
+.qts-confirm-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:#cba45d;color:#292421;font-size:25px;font-weight:900}
+.qts-confirm-eyebrow{display:block;color:#dfbd79;font-size:10px;letter-spacing:1.2px;font-weight:800;margin-bottom:5px}
+.qts-confirm-header h2{font-size:20px;line-height:1.25;margin:0;color:#fff}
+#qts-confirm-message{font-size:15px;line-height:1.65;margin:22px 24px;color:#39332e}
+.qts-confirm-warning{margin:0 24px;padding:12px 14px;border-radius:8px;background:#fff5df;border:1px solid #f0d79e;color:#624b20;font-size:12px;line-height:1.5}
+.qts-confirm-actions{display:flex;justify-content:flex-end;gap:10px;padding:22px 24px 24px}
+.qts-confirm-actions button{border-radius:8px;padding:11px 18px;font-size:13px;font-weight:800;cursor:pointer;transition:transform .12s,background .12s}
+.qts-confirm-actions button:hover{transform:translateY(-1px)}
+.qts-confirm-cancel{background:#fff;border:1px solid #cfc5ba;color:#39332e}
+.qts-confirm-accept{background:#a71919;border:1px solid #a71919;color:#fff}
+.qts-confirm-accept:hover{background:#861414}
+@keyframes qts-confirm-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.qts-confirm-dialog{border-radius:12px}.qts-confirm-header{padding:18px}.qts-confirm-header h2{font-size:18px}#qts-confirm-message{margin:18px;font-size:14px}.qts-confirm-warning{margin:0 18px}.qts-confirm-actions{padding:18px;flex-direction:column-reverse}.qts-confirm-actions button{width:100%}}
+</style>
+<script>
+(function(){
+ const overlay=document.getElementById('qts-confirm-overlay');if(!overlay)return;
+ const title=document.getElementById('qts-confirm-title'),message=document.getElementById('qts-confirm-message'),accept=document.getElementById('qts-confirm-accept'),cancel=document.getElementById('qts-confirm-cancel');
+ let pendingForm=null,pendingButton=null;
+ function close(){overlay.classList.remove('is-visible');overlay.setAttribute('aria-hidden','true');pendingForm=null;pendingButton=null}
+ function open(form,button){pendingForm=form;pendingButton=button;title.textContent=(button&&button.dataset.confirmTitle)||(form&&form.dataset.confirmTitle)||'Confirmar ação';message.textContent=(button&&button.dataset.confirmMessage)||(form&&form.dataset.confirmMessage)||'Deseja continuar?';overlay.classList.add('is-visible');overlay.setAttribute('aria-hidden','false');accept.focus()}
+ document.addEventListener('click',function(e){const button=e.target.closest('button[data-confirm-message]');if(!button||!button.form)return;e.preventDefault();e.stopPropagation();open(button.form,button)},true);
+ document.addEventListener('submit',function(e){const form=e.target;if(form.id==='form-desmarcar-tudo'){if(form.dataset.qtsConfirmed==='yes'){form.dataset.qtsConfirmed='';return}e.preventDefault();open(form,null)}},true);
+ accept.addEventListener('click',function(){if(!pendingForm)return;const form=pendingForm,button=pendingButton;close();if(button&&button.name){const hidden=document.createElement('input');hidden.type='hidden';hidden.name=button.name;hidden.value=button.value;form.appendChild(hidden)}if(form.id==='form-desmarcar-tudo')form.dataset.qtsConfirmed='yes';form.requestSubmit()});
+ cancel.addEventListener('click',close);overlay.addEventListener('click',function(e){if(e.target===overlay)close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('is-visible'))close()});
+})();
+</script>
+
+{% endblock %}

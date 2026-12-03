@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">SIGEN · GESTÃO ACADÊMICA</span><h1>Cadastro de estudantes</h1><p>Dados pessoais, familiares e vínculo acadêmico de estudantes de {{ curso.nome }}.</p></div></div>
+{% if form.non_field_errors %}<section class="panel">{{ form.non_field_errors }}</section>{% endif %}
+<section class="panel">
+  <h2>Novo estudante</h2>
+  <p>Os campos opcionais podem ser preenchidos posteriormente. O e-mail será utilizado para acesso ao SIGEN.</p>
+  <form method="post">{% csrf_token %}
+    <h3>1. Identificação e acesso</h3>
+    <div class="two-col">
+      {% for field in form %}{% if field.name in " nome email matricula " %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+    </div>
+    <h3>2. Dados pessoais</h3>
+    <div class="two-col">
+      {% for field in form %}{% if field.name in " nome_social cpf rg orgao_emissor_rg data_nascimento sexo nacionalidade naturalidade telefone email_alternativo " %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+    </div>
+    <h3>3. Endereço</h3>
+    <div class="two-col">
+      {% for field in form %}{% if field.name in " cep logradouro numero complemento bairro municipio uf " %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+    </div>
+    <h3>4. Filiação e responsável</h3>
+    <div class="two-col">
+      {% for field in form %}{% if field.name in " nome_mae nome_pai responsavel_nome responsavel_parentesco responsavel_cpf responsavel_telefone responsavel_email " %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+    </div>
+    <h3>5. Vínculo acadêmico</h3>
+    <div class="two-col">
+      {% for field in form %}{% if field.name in " modalidade ano_ingresso ano_letivo data_matricula " %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+      <div><label>Turma(s)</label><div class="choice-scroll" style="flex-wrap:wrap">{% for choice in form.turmas %}<label style="display:flex;align-items:center;gap:7px">{{ choice.tag }} {{ choice.choice_label }}</label>{% empty %}<span>Nenhuma turma ativa cadastrada.</span>{% endfor %}</div>{% for error in form.turmas.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>
+    </div>
+    <div><label for="{{ form.observacoes.id_for_label }}">{{ form.observacoes.label }}</label>{{ form.observacoes }}{% for error in form.observacoes.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>
+    <button class="primary" type="submit">Cadastrar estudante e gerar acesso</button>
+  </form>
+</section>
+<section class="panel"><h2>Estudantes cadastrados</h2><div class="scroll-table"><table><thead><tr><th>Estudante</th><th>Matrícula</th><th>CPF</th><th>E-mail</th><th>Turma</th><th>Situação</th></tr></thead><tbody>
+{% for aluno in alunos %}<tr><td>{{ aluno.nome }}</td><td>{{ aluno.matricula|default:"—" }}</td><td>{{ aluno.perfil_aluno.cpf|default:"—" }}</td><td>{{ aluno.email }}</td><td>{% for turma in aluno.turmas.all %}{{ turma.nome }}{% if not forloop.last %}, {% endif %}{% empty %}{{ aluno.turma|default:"—" }}{% endfor %}</td><td>Ativo</td></tr>{% empty %}<tr><td colspan="6">Nenhum estudante cadastrado neste curso.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

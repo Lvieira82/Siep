@@ -1,0 +1,149 @@
+{% extends "base.html" %}{% block content %}
+<div class="page-head">
+  <div><h1>Relatórios e estatísticas</h1><p>Visão consolidada do andamento do QTS e do banco de horas.</p></div>
+  <a class="back" href="{% url 'gestao_dashboard' %}">← Voltar ao painel</a>
+</div>
+
+<section class="stats">
+  <div class="stat"><span>Professores ativos</span><strong>{{ professores.count }}</strong></div>
+  <div class="stat"><span>Aulas marcadas</span><strong>{{ marcadas }}</strong></div>
+  <div class="stat"><span>Aulas confirmadas</span><strong>{{ confirmadas }}</strong></div>
+  <div class="stat"><span>Horas confirmadas</span><strong>{{ total_confirmadas_resumo_horas|floatformat:2 }} h</strong></div>
+</section>
+
+<section class="panel">
+  <h2>Andamento total do curso</h2>
+  <div class="stats">
+    <div class="stat"><span>Carga horária prevista</span><strong>{{ total_previstas|floatformat:2 }} h</strong></div>
+    <div class="stat"><span>Horas confirmadas</span><strong>{{ total_confirmadas_horas|floatformat:2 }} h</strong></div>
+    <div class="stat"><span>Horas restantes</span><strong>{{ total_restantes|floatformat:2 }} h</strong></div>
+    <div class="stat"><span>Conclusão</span><strong>{{ percentual_curso|floatformat:1 }}%</strong></div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-box"><h3>Progresso total — confirmadas x restantes</h3><canvas id="cursoPizza" aria-label="Gráfico de pizza do andamento total do curso"></canvas></div>
+    <div class="chart-box"><h3>Andamento total do curso</h3><canvas id="cursoBarras" aria-label="Gráfico de barras do andamento total do curso"></canvas></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Andamento de cada disciplina</h2>
+  <div class="chart-grid">
+    <div class="chart-box"><h3>Horas confirmadas e restantes por disciplina</h3><canvas id="disciplinasBarras" aria-label="Gráfico de barras por disciplina"></canvas></div>
+    <div class="chart-box"><h3>Distribuição das horas confirmadas por disciplina</h3><canvas id="disciplinasPizza" aria-label="Gráfico de pizza por disciplina"></canvas></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Professor com maior carga horária confirmada</h2>
+  {% if professor_labels_json != "[]" %}
+  <p>O gráfico reúne as horas confirmadas de cada professor, considerando todas as disciplinas e turmas.</p>
+  <div class="chart-box chart-wide"><canvas id="professoresBarras" aria-label="Gráfico de horas confirmadas por professor"></canvas></div>
+  {% else %}
+  <p>Ainda não há aulas confirmadas para calcular a carga horária dos professores.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="section-title">
+    <div><h2>Banco de horas por turma e disciplina</h2></div>
+    <div class="action-inline">
+      <a class="back" href="{% url 'banco_horas_pdf' %}" target="_blank" rel="noopener">Imprimir PDF</a>
+      <a class="back" href="{% url 'banco_horas_excel' %}">Exportar Excel</a>
+    </div>
+  </div>
+  <div class="scroll-table"><table>
+    <tr><th>Turma</th><th>Disciplina</th><th>Previstas</th><th>Confirmadas</th><th>Restantes</th><th>Andamento</th></tr>
+    {% for item in resumo_progresso %}
+    <tr>
+      <td>{{ item.carga.turma }}</td>
+      <td>{{ item.carga.disciplina }}</td>
+      <td>{{ item.carga.horas_previstas|floatformat:2 }} h</td>
+      <td>{{ item.confirmadas|floatformat:2 }} h</td>
+      <td>{{ item.restantes|floatformat:2 }} h</td>
+      <td class="progresso-celula">
+        <div class="progresso-info"><span>{{ item.percentual|floatformat:1 }}%</span></div>
+        <div class="progresso-trilho" role="progressbar" aria-label="Andamento de {{ item.carga.disciplina }} na {{ item.carga.turma }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.percentual }}">
+          <div class="progresso-preenchimento progresso-{{ item.cor }}" style="display:block; width:{{ item.percentual_css }}% !important; max-width:100%; flex:0 0 {{ item.percentual_css }}%;"></div>
+        </div>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Nenhuma carga horária cadastrada.</td></tr>
+    {% endfor %}
+  </table></div>
+</section>
+
+<style>
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:18px}
+.chart-box{min-width:0;padding:18px;border:1px solid #e3ddd6;border-radius:12px;background:#fff}
+.chart-box h3{font-size:1rem;margin:0 0 14px;color:#292522}
+.chart-box canvas{width:100%;max-height:360px}
+.chart-wide{max-width:100%}
+.progresso-celula{min-width:150px}
+.progresso-info{display:flex;justify-content:flex-end;margin-bottom:5px;font-size:.82rem;font-weight:700}
+.progresso-trilho{height:13px;width:100%;min-width:110px;overflow:hidden;border:1px solid #d8d3cd;border-radius:999px;background:#fff}
+.progresso-preenchimento{display:block;height:100%;width:0;min-width:0;max-width:100%;box-sizing:border-box;border-radius:999px;transition:width .35s ease;flex-shrink:0}
+.progresso-sem-inicio{background:#fff}
+.progresso-cinza{background:#b8b8b8}
+.progresso-vermelho{background:#292522}
+.progresso-amarelo{background:#b99a63}
+.progresso-verde{background:#b99a63}
+.progresso-completo{background:#292522}
+@media print{.progresso-trilho{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media(max-width:850px){.chart-grid{grid-template-columns:1fr}.chart-box canvas{max-height:320px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ disciplinas_labels_json|json_script:"disciplinas-labels-data" }}
+{{ disciplinas_previstas_json|json_script:"disciplinas-previstas-data" }}
+{{ disciplinas_confirmadas_json|json_script:"disciplinas-confirmadas-data" }}
+{{ professor_labels_json|json_script:"professor-labels-data" }}
+{{ professor_horas_json|json_script:"professor-horas-data" }}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof Chart === "undefined") return;
+  const disciplinaLabels = JSON.parse(document.getElementById("disciplinas-labels-data").textContent);
+  const previstas = JSON.parse(document.getElementById("disciplinas-previstas-data").textContent);
+  const confirmadas = JSON.parse(document.getElementById("disciplinas-confirmadas-data").textContent);
+  const professorLabels = JSON.parse(document.getElementById("professor-labels-data").textContent);
+  const professorHoras = JSON.parse(document.getElementById("professor-horas-data").textContent);
+  const totalPrevistas = Number("{{ total_previstas|default:0 }}");
+  const totalConfirmadas = Number("{{ total_confirmadas_horas|default:0 }}");
+  const totalRestantes = Number("{{ total_restantes|default:0 }}");
+  const cores = ["#0b5cab","#d99b2b","#1f8a5b","#8b5bb5","#db6b42","#4c8c9b","#9a4e65","#7b8b45"];
+  const restantePorDisciplina = previstas.map((v, i) => Math.max(0, v - (confirmadas[i] || 0)));
+  const makeChart = (id, config) => {
+    const canvas = document.getElementById(id);
+    if (canvas) new Chart(canvas, config);
+  };
+  makeChart("cursoPizza", {
+    type: "pie",
+    data: {labels:["Horas confirmadas","Horas restantes"], datasets:[{data:[totalConfirmadas,totalRestantes],backgroundColor:["#1f8a5b","#d99b2b"]}]},
+    options:{responsive:true,plugins:{legend:{position:"bottom"}}}
+  });
+  makeChart("cursoBarras", {
+    type:"bar",
+    data:{labels:["Carga prevista","Confirmadas","Restantes"],datasets:[{label:"Horas",data:[totalPrevistas,totalConfirmadas,totalRestantes],backgroundColor:["#0b5cab","#1f8a5b","#d99b2b"]}]},
+    options:{responsive:true,scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}
+  });
+  makeChart("disciplinasBarras", {
+    type:"bar",
+    data:{labels:disciplinaLabels,datasets:[
+      {label:"Previstas (h)",data:previstas,backgroundColor:"#0b5cab"},
+      {label:"Confirmadas (h)",data:confirmadas,backgroundColor:"#1f8a5b"},
+      {label:"Restantes (h)",data:restantePorDisciplina,backgroundColor:"#d99b2b"}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,indexAxis:"y",scales:{x:{beginAtZero:true}},plugins:{legend:{position:"bottom"}}}
+  });
+  makeChart("disciplinasPizza", {
+    type:"pie",
+    data:{labels:disciplinaLabels,datasets:[{data:confirmadas,backgroundColor:disciplinaLabels.map((_,i)=>cores[i%cores.length])}]},
+    options:{responsive:true,plugins:{legend:{position:"bottom"}}}
+  });
+  makeChart("professoresBarras", {
+    type:"bar",
+    data:{labels:professorLabels,datasets:[{label:"Horas confirmadas",data:professorHoras,backgroundColor:"#0b5cab"}]},
+    options:{responsive:true,indexAxis:"y",scales:{x:{beginAtZero:true,title:{display:true,text:"Horas confirmadas"}}},plugins:{legend:{display:false}}}
+  });
+});
+</script>
+{% endblock %}

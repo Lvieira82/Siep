@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">COORDENAÇÃO</span><h1>Cadastro de Turmas</h1><p>Cadastre e mantenha os pelotões disponíveis para o QTS.</p></div><a class="back" href="{% url 'gestao_dashboard' %}">← Painel</a></div>
+<div class="two-col">
+<section class="panel"><h2>Nova turma</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="primary" type="submit">Cadastrar turma</button></form></section>
+<section class="panel"><h2>Turmas cadastradas</h2><div class="scroll-table"><table><thead><tr><th>Turma / Pelotão</th><th>Status</th></tr></thead><tbody>{% for t in turmas %}<tr><td>{{ t.nome }}</td><td>{% if t.ativa %}<span class="ok">Ativa</span>{% else %}<span class="danger">Inativa</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="2">Nenhuma turma cadastrada.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% endblock %}

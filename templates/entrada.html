@@ -1,0 +1,222 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistema QTS · Acesso institucional</title>
+<link rel="stylesheet" href="{% static 'css/qts.css' %}">
+
+<style>
+/* Logos institucionais: preservar proporção e transparência dos arquivos PNG. */
+.institution-logo-image{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px;}
+.institution-logo-image img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:transparent;}
+.institution-logo-image img[hidden]{display:none!important;}
+.institution-logo-image .acronym-logo{width:100%;height:100%;display:grid;place-items:center;border:2px solid #d6b34d;border-radius:50%;background:#fff;}
+.institution-grid.has-selection{display:flex;justify-content:center;align-items:flex-start;min-height:300px}
+.institution-choice[hidden]{display:none!important}
+.institution-choice.is-selected{width:min(100%,360px);flex:0 1 360px}
+.institution-choice.is-selected .institution-choice-button{width:100%}
+.institution-choice.is-selected .institution-role-options{width:100%}
+
+/* Seleção institucional flutuante: remove o painel branco que envolvia todas as unidades. */
+.entry-body .entry-institutions{
+  width:min(100%,1120px);
+  max-width:1120px;
+  margin:clamp(18px,4vh,38px) auto 0;
+  padding:0;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.entry-body .entry-institutions-heading{
+  text-align:center;
+  margin:0 auto 22px;
+  padding:0 12px;
+  color:#fff;
+  text-shadow:0 2px 7px rgba(30,20,14,.55);
+}
+.entry-body .entry-institutions-heading>span{
+  color:#f0cf59;
+  font-weight:900;
+  letter-spacing:1.5px;
+  font-size:11px;
+}
+.entry-body .entry-institutions-heading h2{
+  margin:8px 0 5px;
+  color:#fff;
+  font-size:clamp(21px,3vw,29px);
+}
+.entry-body .entry-institutions-heading p{
+  margin:0;
+  color:rgba(255,255,255,.94);
+  font-size:13px;
+}
+.entry-body .institution-grid{
+  width:100%;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:flex-start;
+  gap:16px;
+  min-height:0;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0;
+}
+.entry-body .institution-choice{
+  flex:1 1 235px;
+  max-width:270px;
+  min-width:220px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.8);
+  border-radius:17px;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 14px 34px rgba(28,19,14,.24);
+  transition:width .22s ease,transform .22s ease,box-shadow .22s ease;
+}
+.entry-body .institution-choice-button{
+  min-height:112px;
+}
+.entry-body .institution-grid.has-selection{
+  min-height:0;
+  justify-content:center;
+  align-items:center;
+}
+.entry-body .institution-choice.is-selected{
+  width:min(100%,440px);
+  max-width:440px;
+  min-width:0;
+  flex:0 1 440px;
+  transform:translateY(-5px);
+  box-shadow:0 24px 55px rgba(25,17,12,.34);
+  border-color:#f0cf59;
+}
+.entry-body .institution-choice.is-selected .institution-choice-button{
+  min-height:126px;
+}
+.entry-body .institution-choice.is-selected .institution-choice-logo{
+  width:76px;
+  height:76px;
+  flex:0 0 76px;
+}
+.entry-body .institution-choice.is-selected .institution-choice-copy strong{
+  font-size:17px;
+}
+.entry-body .institution-role-options{
+  padding:4px 14px 15px;
+  background:rgba(255,255,255,.98);
+}
+.entry-body .institution-choice[hidden]{display:none!important}
+.entry-body .entry-footer{margin-top:20px}
+@media(max-width:760px){
+  .entry-body .entry-institutions{margin-top:12px}
+  .entry-body .institution-grid{gap:12px}
+  .entry-body .institution-choice{flex:1 1 100%;max-width:440px}
+  .entry-body .institution-choice.is-selected{width:100%;max-width:440px;flex-basis:100%}
+  .entry-body .entry-institutions-heading{margin-bottom:16px}
+}
+@media(max-width:480px){
+  .entry-body .institution-choice-button{min-height:96px;padding:12px}
+  .entry-body .institution-choice.is-selected .institution-choice-logo{width:64px;height:64px;flex-basis:64px}
+  .entry-body .institution-role-options{padding:2px 10px 12px}
+}
+
+</style>
+</head>
+<body class="entry-body">
+<div class="entry-page">
+  <div class="entry-photo-wall" aria-label="Formação e atividades da Polícia Militar da Bahia">
+    <img class="entry-photo photo-one" src="{% static 'imagens/entrada/images.png' %}" alt="Turma de policiais militares em formação">
+    <img class="entry-photo photo-two" src="{% static 'imagens/entrada/images2.png' %}" alt="Policial militar feminina em uniforme">
+    <img class="entry-photo photo-three" src="{% static 'imagens/entrada/images3.png' %}" alt="Policiais militares em formatura">
+    <img class="entry-photo photo-four" src="{% static 'imagens/entrada/images4.png' %}" alt="Cerimônia de formação militar">
+    <img class="entry-photo photo-five" src="{% static 'imagens/entrada/images5.png' %}" alt="Policiais militares em continência">
+    <img class="entry-photo photo-six" src="{% static 'imagens/entrada/images6.png' %}" alt="Celebração de conclusão de formação">
+    <img class="entry-photo photo-seven" src="{% static 'imagens/entrada/images7.png' %}" alt="Formação e atividades da Polícia Militar da Bahia">
+  </div>
+
+  <section class="entry-hero">
+    <div class="entry-pmba-main">
+      <img src="{% static 'logos/logo_pmba.png' %}" alt="Polícia Militar da Bahia">
+    </div>
+    <h1>SISTEMA QTS</h1>
+    <p class="entry-subtitle">Sistema integrado de ensino e formação da Polícia Militar da Bahia</p>
+  </section>
+
+  <section class="entry-institutions">
+    <div class="entry-institutions-heading">
+      <span>ACESSO INSTITUCIONAL</span>
+      <h2>Escolha a unidade de ensino</h2>
+      <p>Selecione uma das instituições. Em seguida, escolha seu perfil de acesso.</p>
+    </div>
+    <div class="institution-grid">
+      {% for instituicao in instituicoes %}
+      <article class="institution-choice">
+        <button class="institution-choice-button" type="button" aria-expanded="false">
+          {% if instituicao.sigla|upper == "CFAP" %}
+            <span class="institution-choice-logo"><img src="{% static 'logos/cfap.png' %}" alt=""></span>
+          {% elif instituicao.sigla|upper == "IEP" %}
+            <span class="institution-choice-logo institution-logo-image">
+              <img src="{% static 'logos/logo_iep.png' %}" alt="Instituto de Ensino e Pesquisa" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+              <span class="acronym-logo" hidden>IEP</span>
+            </span>
+          {% elif instituicao.sigla|upper == "APM" %}
+            <span class="institution-choice-logo institution-logo-image">
+              <img src="{% static 'logos/logo_apm.png' %}" alt="Academia de Polícia Militar" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+              <span class="acronym-logo" hidden>APM</span>
+            </span>
+          {% elif instituicao.sigla|upper == "CPM" %}
+            <span class="institution-choice-logo institution-logo-image">
+              <img src="{% static 'logos/logo_cpm.png' %}" alt="Colégio da Polícia Militar" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+              <span class="acronym-logo" hidden>CPM</span>
+            </span>
+          {% else %}
+            <span class="institution-choice-logo acronym-logo">{{ instituicao.sigla }}</span>
+          {% endif %}
+          <span class="institution-choice-copy"><strong>{{ instituicao.nome }}</strong><small>{{ instituicao.cursos.count }} curso(s) disponível(is)</small></span>
+          <span class="institution-choice-arrow">⌄</span>
+        </button>
+        <div class="institution-role-options" hidden>
+          <span class="role-options-label">Como deseja acessar?</span>
+          <a href="{% url 'login' %}?instituicao={{ instituicao.slug }}&perfil=GESTAO" class="role-option"><span>⚙</span><span><strong>Coordenação</strong><small>Gestão de cursos, turmas e QTS</small></span><b>→</b></a>
+          <a href="{% url 'login' %}?instituicao={{ instituicao.slug }}&perfil=ALUNO" class="role-option"><span>🎓</span><span><strong>Aluno</strong><small>Notas e QTS disponibilizado</small></span><b>→</b></a>
+          <a href="{% url 'login' %}?instituicao={{ instituicao.slug }}&perfil=PROFESSOR" class="role-option"><span>👨‍🏫</span><span><strong>Professor</strong><small>QTS, aulas e lançamento de notas</small></span><b>→</b></a>
+        </div>
+      </article>
+      {% empty %}
+      <p>Nenhuma unidade de ensino cadastrada.</p>
+      {% endfor %}
+    </div>
+  </section>
+  <footer class="entry-footer">Sistema QTS · Quadro de Trabalho Semanal · Polícia Militar da Bahia</footer>
+</div>
+<script>
+const institutionGrid = document.querySelector(".institution-grid");
+const institutionCards = Array.from(document.querySelectorAll(".institution-choice"));
+document.querySelectorAll(".institution-choice-button").forEach(function(button){
+  button.addEventListener("click", function(){
+    const card = button.closest(".institution-choice");
+    const alreadySelected = card.classList.contains("is-selected");
+    institutionCards.forEach(function(item){
+      item.classList.remove("is-selected");
+      item.hidden = false;
+      const options = item.querySelector(".institution-role-options");
+      if (options) options.hidden = true;
+      const trigger = item.querySelector(".institution-choice-button");
+      if (trigger) trigger.setAttribute("aria-expanded","false");
+    });
+    institutionGrid.classList.remove("has-selection");
+    if (!alreadySelected) {
+      card.classList.add("is-selected");
+      institutionCards.forEach(item => { if (item !== card) item.hidden = true; });
+      institutionGrid.classList.add("has-selection");
+      card.querySelector(".institution-role-options").hidden = false;
+      button.setAttribute("aria-expanded","true");
+    }
+  });
+});
+</script>
+</body></html>

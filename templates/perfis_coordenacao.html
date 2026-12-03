@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <div class="page-head"><div><span class="eyebrow">ACESSO RESTRITO À COORDENAÇÃO</span><h1>Perfis dos instrutores</h1><p>Consulte os dados pessoais e profissionais cadastrados pelos instrutores.</p></div></div>
+  <section class="panel">
+    <h2>Formação acadêmica dos instrutores</h2>
+    <div class="formacao-estatisticas">
+      {% for item in estatisticas_formacao %}
+      <div class="formacao-linha">
+        <div class="formacao-dados">
+          <strong>{{ item.nivel }}</strong>
+          <small>{{ item.quantidade }} de {{ item.total_com_formacao }} instrutores</small>
+        </div>
+        <div class="formacao-trilho" role="progressbar" aria-label="{{ item.nivel }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.percentual_css }}">
+          <div class="formacao-preenchimento" style="width:{{ item.percentual_css }}%;"></div>
+        </div>
+        <strong class="formacao-percentual">{{ item.percentual|floatformat:1 }}%</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="profile-list">
+    {% for professor in professores %}
+      <a class="profile-list-item" href="{% url 'perfil_instrutor_coordenacao' professor.id %}">
+        {% if professor.dados_perfil.foto %}<img src="{% url 'foto_instrutor' professor.id %}" alt="Foto de {{ professor.nome }}">{% else %}<span class="profile-list-avatar">{{ professor.nome|slice:":1"|upper }}</span>{% endif %}
+        <span class="profile-list-info"><strong>{{ professor.nome }}</strong><small>{{ professor.email }}{% if professor.matricula %} · Matrícula {{ professor.matricula }}{% endif %}</small><small>Perfil atualizado: {% if professor.dados_perfil.atualizado_em %}{{ professor.dados_perfil.atualizado_em|date:"d/m/Y H:i" }}{% else %}Ainda não preenchido{% endif %}</small></span>
+        <b>Ver perfil →</b>
+      </a>
+    {% empty %}<p>Nenhum instrutor cadastrado.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+

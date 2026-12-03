@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="professor-hero">
+  <div>
+    <span class="eyebrow">ÁREA DO INSTRUTOR</span>
+    <h1>Minha Planilha de QTS</h1>
+    <p>Seu cadastro já define a turma e a(s) disciplina(s). Para registrar uma aula, basta clicar no horário do dia correspondente.</p>
+  </div>
+  <div class="hero-user">
+    <div class="avatar">{{ request.user.nome|slice:":1"|upper }}</div>
+    <div><strong>{{ request.user.nome }}</strong><small>{{ request.user.matricula|default:"Instrutor" }}</small></div>
+  </div>
+</div>
+
+<style>
+@keyframes qtsPeriodoPiscar { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
+.status-banner.periodo-aberto strong,
+.status-banner.periodo-aberto .status-dot { animation: qtsPeriodoPiscar 1.5s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .status-banner.periodo-aberto strong,
+  .status-banner.periodo-aberto .status-dot { animation: none; }
+}
+</style>
+<div class="status-banner {% if periodo and periodo.aberto %}periodo-aberto{% endif %}">
+  <div>
+    <span class="status-dot {% if periodo and periodo.aberto %}open{% endif %}"></span>
+    <strong>{% if periodo and periodo.aberto %}Período de preenchimento aberto{% else %}Período de preenchimento fechado{% endif %}</strong>
+  </div>
+  {% if periodo %}<span>{{ periodo.inicio|date:"d/m/Y" }} a {{ periodo.fim|date:"d/m/Y" }} · {% if modo_restritivo %}MODO RESTRITIVO{% else %}MODO LIVRE{% endif %}</span>{% endif %}
+</div>
+
+<section class="panel professor-filters">
+  <div class="section-title">
+    <div>
+    </div>
+  </div>
+  <div class="section-title compact">
+    <div><span class="step">01</span><div><h2>Encontre sua turma</h2><p>A Gestão cadastra os pelotões disponíveis. Localize sua turma na lista e clique nela.</p></div></div>
+  </div>
+  <div class="choice-scroll turmas-instrutor">
+    {% for t in turmas %}
+      {% if turma_selecionada and t.id == turma_selecionada.id %}
+        <a class="choice-card selected" href="?turma={{ t.id }}{% if disciplinas|length > 1 and disciplina_selecionada %}&disciplina={{ disciplina_selecionada.id }}{% endif %}&semana={{ semana_inicio|date:'Y-m-d' }}">
+          <span>Minha turma</span><strong>{{ t.nome }}</strong>
+        </a>
+      {% else %}
+        <a class="choice-card {% if request.user.turma_id != t.id %}other-turma{% endif %}" href="?turma={{ t.id }}&semana={{ semana_inicio|date:'Y-m-d' }}">
+          <span>Turma</span><strong>{{ t.nome }}</strong>
+        </a>
+      {% endif %}
+    {% empty %}
+      <div class="empty-inline">Nenhuma turma cadastrada pela Gestão.</div>
+    {% endfor %}
+  </div>
+  {% if erro_turma %}<div class="selection-hint turma-warning">{{ erro_turma }}</div>{% endif %}
+
+  <div class="assignment-summary">
+    <div class="assignment-item"><span>Turma selecionada</span><strong>{% if turma_selecionada %}{{ turma_selecionada.nome }}{% else %}Não cadastrada{% endif %}</strong></div>
+    <div class="assignment-item">
+      <span>Disciplina{% if disciplinas|length > 1 %}s{% endif %}</span>
+      <strong>
+        {% if disciplinas %}
+          {% if disciplinas|length == 1 %}{{ disciplinas.0.nome }}{% else %}{{ disciplinas|length }} disciplinas cadastradas{% endif %}
+        {% else %}Nenhuma cadastrada{% endif %}
+      </strong>
+    </div>
+  </div>
+
+  {% if disciplinas|length > 1 %}
+  <div class="selection-divider"></div>
+  <div class="section-title compact">
+    <div><span class="step">02</span><div><h2>Escolha a disciplina</h2><p>Como você possui mais de uma disciplina, selecione qual deseja lançar.</p></div></div>
+  </div>
+  <div class="choice-scroll disciplines">
+    {% for d in disciplinas %}
+      <a class="choice-card {% if disciplina_selecionada and disciplina_selecionada.id == d.id %}selected{% endif %}"
+         href="?disciplina={{ d.id }}&semana={{ semana_inicio|date:'Y-m-d' }}">
+        <span>Disciplina</span><strong>{{ d.nome }}</strong>
+      </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{% if turma_selecionada and disciplina_selecionada %}
+<div class="professor-calendar-layout">
+<section class="panel qts-sheet" data-disciplina="{{ disciplina_selecionada.id }}" data-turma="{{ turma_selecionada.id }}">
+  <div class="sheet-toolbar">
+    <div>
+      <span class="eyebrow">03 · GRADE SEMANAL</span>
+      <h2>{{ turma_selecionada.nome }}</h2>
+      <p>{{ disciplina_selecionada.nome }}</p>
+    </div>
+    <div class="week-nav">
+      <a href="?{% if disciplinas|length > 1 %}disciplina={{ disciplina_selecionada.id }}&{% endif %}semana={{ semana_anterior|date:'Y-m-d' }}" class="nav-btn">‹ Semana anterior</a>
+      <div class="week-label">{{ semana_inicio|date:"d/m" }} — {{ semana_fim|date:"d/m/Y" }}</div>
+      <a href="?{% if disciplinas|length > 1 %}disciplina={{ disciplina_selecionada.id }}&{% endif %}semana={{ semana_proxima|date:'Y-m-d' }}" class="nav-btn">Próxima semana ›</a>
+    </div>
+  </div>
+
+  {% if feriados_semana %}
+  <div class="selection-hint">
+    <strong>Feriados nesta semana:</strong>
+    {% for dia,nome in feriados_semana %} {{ dia|date:"d/m" }} — {{ nome }}{% if not forloop.last %};{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+  {% if modo_restritivo %}<div class="selection-hint"><strong>Modo Restritivo:</strong> o limite é aplicado separadamente para esta disciplina nesta turma, somando as aulas de todos os instrutores: até 2 aulas por dia e 4 por semana (ou os limites definidos pela Coordenação). A distribuição pode ocorrer em quaisquer horários disponíveis; o sistema não limita por turno. Após cumprir a carga regular, você pode indicar disponibilidades voluntárias adicionais, que só serão aproveitadas se a Coordenação decidir.</div>{% endif %}
+  <div class="legend">
+    <span><i class="legend-free"></i> Horário disponível</span>
+    <span><i class="legend-mine"></i> Minha marcação</span>
+    <span><i class="legend-busy"></i> Horário ocupado</span>
+    <span><i class="legend-confirmed"></i> Aula confirmada</span>
+  </div>
+
+  <div class="sheet-scroll">
+    <table class="qts-week">
+      <thead><tr><th class="time-head">HORÁRIO</th>
+        {% for dia in dias_semana %}
+          <th class="{% if dia == today %}today{% endif %}"><span>{{ dia|date:"D"|upper }}</span><strong>{{ dia|date:"d/m" }}</strong></th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in grade %}
+        <tr>
+          <th class="time-cell">{{ row.inicio|time:"H:i" }}<small>{{ row.fim|time:"H:i" }}</small></th>
+          {% for cell in row.cells %}
+          <td data-horario="{% if cell.horario %}{{ cell.horario.id }}{% endif %}" data-data="{{ cell.data|date:'Y-m-d' }}" class="{% if not cell.horario %}not-scheduled{% elif cell.aula and cell.aula.status == 'CONFIRMADA' %}confirmed{% elif cell.aula and cell.aula.professor.id == request.user.id %}mine{% elif cell.aula %}occupied{% elif cell.disponivel %}available{% endif %}">
+            {% if cell.aula %}
+              <div class="lesson-cell">
+                {% if cell.aula.status == "CONFIRMADA" %}<span class="cell-status">CONFIRMADA</span>
+                {% elif cell.aula.professor.id == request.user.id %}<span class="cell-status mine">MINHA MARCAÇÃO</span>
+                {% else %}<span class="cell-status">OCUPADO</span>{% endif %}
+                <strong>{{ cell.aula.disciplina.nome }}</strong>
+                <small>{{ cell.aula.professor.nome }}</small>
+                {% if cell.aula.professor.id == request.user.id and cell.aula.status == "MARCADA" %}
+                  <button type="button" class="unmark-cell" data-url="{% url 'desmarcar_aula' cell.aula.id %}">Desmarcar</button>
+                {% endif %}
+              </div>
+            {% elif cell.horario %}
+              {% if cell.feriado %}
+                <div class="lesson-cell holiday-cell"><strong>FERIADO</strong><small>{{ cell.feriado }}</small></div>
+              {% else %}
+                <button type="button" class="mark-cell"
+                        data-horario="{{ cell.horario.id }}"
+                        data-data="{{ cell.data|date:'Y-m-d' }}"
+                        data-disciplina="{{ disciplina_selecionada.id }}"
+                        data-turma="{{ turma_selecionada.id }}"
+                        {% if not periodo or not periodo.aberto or cell.fora_periodo %}disabled aria-disabled="true" title="Período fechado ou data fora do período."{% endif %}>
+                  {% if agendamento_confirmado %}
+                    <span>🔒</span><strong>Agendamento finalizado</strong><small>Alteração somente pela Gestão</small>
+                  {% else %}
+                    <span>＋</span><strong>Marcar aula</strong><small>{{ cell.horario.duracao_minutos }} min</small>
+                  {% endif %}
+                </button>
+              {% endif %}
+            {% else %}<span class="not-scheduled-label">—</span>{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="sheet-help">A marcação fica registrada como <b>pendente</b>. As horas só entram no banco depois que a Gestão conferir o documento assinado e confirmar a aula.</p>
+  <div class="confirmar-agendamento panel" style="margin-top:16px;padding:16px;border:1px solid #b8dfc0;border-radius:10px;background:#edf8ef;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div style="flex:1;min-width:240px">
+      <strong style="color:#176b32">{% if aula_confirmada_gestao %}Aula confirmada pela Coordenação{% elif agendamento_confirmado %}Agendamento confirmado{% else %}Concluiu o preenchimento da sua planilha?{% endif %}</strong>
+      <p style="margin:5px 0 0;color:#285b36">{% if aula_confirmada_gestao %}A Coordenação já confirmou pelo menos uma aula. As marcações deste período não podem mais ser reabertas, excluídas ou alteradas pelo instrutor.{% elif agendamento_confirmado %}Seu agendamento foi enviado à Coordenação. Enquanto nenhuma aula for confirmada pela Gestão e o período permanecer aberto, você pode reabrir ou excluir todas as marcações pendentes.{% else %}Confirme para enviar sua planilha à Coordenação. Se ainda não houver aula confirmada pela Gestão, você poderá reabrir ou excluir as marcações enquanto o período estiver aberto.{% endif %}</p>
+    </div>
+    {% if periodo and periodo.aberto %}
+      {% if aula_confirmada_gestao %}
+        <span style="font-weight:600;color:#176b32">Alterações bloqueadas pela Coordenação</span>
+      {% elif agendamento_confirmado %}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <form method="post" action="{% url 'reabrir_agendamento' %}" data-confirm="Reabrir o agendamento? Você poderá alterar as marcações pendentes." data-confirm-title="Reabrir agendamento">
+            {% csrf_token %}
+            <button class="primary" style="background:#ffffff;color:#245b35;border:1px solid #75b984" type="submit">Reabrir agendamento</button>
+          </form>
+          <form method="post" action="{% url 'excluir_agendamento' %}" data-confirm="ATENÇÃO: excluir TODAS as suas marcações pendentes deste período? Esta ação não pode ser desfeita." data-confirm-title="Excluir marcações">
+            {% csrf_token %}
+            <button class="primary" style="background:#b42323;color:#ffffff;border:1px solid #b42323" type="submit">Excluir tudo</button>
+          </form>
+        </div>
+      {% else %}
+        <form method="post" action="{% url 'confirmar_agendamento' %}" data-confirm="Confirmar e enviar seu agendamento à Coordenação?" data-confirm-title="Confirmar agendamento">
+          {% csrf_token %}
+          <button class="primary" type="submit">Confirmar agendamento</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <span>Período de preenchimento fechado</span>
+    {% endif %}
+  </div>
+</section>
+<aside class="availability-panel panel">
+  <div class="availability-head">
+    <span class="eyebrow">HORÁRIO OCUPADO?</span>
+    <h2>Indique disponibilidade</h2>
+    <p>Não encontrou vaga no horário desejado? Informe um ou mais dias e horários. A Coordenação receberá sua solicitação.</p>
+  </div>
+  <form method="post" action="{% url 'indicar_disponibilidade' %}" id="disponibilidade-form">
+    {% csrf_token %}
+    <input type="hidden" name="disciplina" value="{{ disciplina_selecionada.id }}">
+    <input type="hidden" name="turma" value="{{ turma_selecionada.id }}">
+    <div id="disponibilidades-list">
+      <div class="availability-row">
+        <div class="availability-field"><label>Dia desejado</label>{{ disponibilidade_form.data }}</div>
+        <div class="availability-field"><label>Horário desejado</label>{{ disponibilidade_form.horario }}</div>
+        <button type="button" class="remove-availability" aria-label="Remover horário" title="Remover horário">−</button>
+      </div>
+    </div>
+    <button type="button" class="add-availability" id="add-disponibilidade">＋ Adicionar outro horário</button>
+    <div class="availability-field observation-field"><label>Observação</label>{{ disponibilidade_form.observacao }}</div>
+    <button class="primary" type="submit">Enviar disponibilidade</button>
+  </form>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const list = document.getElementById("disponibilidades-list");
+  const add = document.getElementById("add-disponibilidade");
+  if (!list || !add) return;
+  function atualizarBotoes() {
+    const rows = list.querySelectorAll(".availability-row");
+    rows.forEach(row => {
+      const remove = row.querySelector(".remove-availability");
+      if (remove) remove.style.display = rows.length > 1 ? "inline-flex" : "none";
+    });
+  }
+  add.addEventListener("click", function () {
+    const clone = list.querySelector(".availability-row").cloneNode(true);
+    clone.querySelectorAll("input, select").forEach(field => field.value = "");
+    list.appendChild(clone);
+    atualizarBotoes();
+  });
+  list.addEventListener("click", function (event) {
+    const remove = event.target.closest(".remove-availability");
+    if (remove && list.querySelectorAll(".availability-row").length > 1) {
+      remove.closest(".availability-row").remove();
+      atualizarBotoes();
+    }
+  });
+  atualizarBotoes();
+});
+</script>
+  <div class="availability-history">
+    <h3>Minhas solicitações <span class="availability-count">{{ quantidade_disponibilidades_total }}</span></h3>
+    <p class="availability-count-summary">
+      {{ quantidade_disponibilidades_pendentes }} pendente{{ quantidade_disponibilidades_pendentes|pluralize }} para análise da Coordenação
+    </p>
+    {% for d in minhas_disponibilidades %}
+      <div class="availability-item">
+        <strong>{{ d.data|date:"d/m/Y" }} · {{ d.horario }}</strong>
+        <span>{{ d.get_status_display }}</span>
+      </div>
+    {% empty %}
+      <p>Nenhuma solicitação enviada.</p>
+    {% endfor %}
+  </div>
+</aside>
+</div>
+{% elif not turma_selecionada or not disciplinas %}
+<section class="empty-state panel">
+  <div class="empty-icon">!</div>
+  <h2>Cadastro incompleto</h2>
+  <p>A Gestão ainda precisa vincular uma turma e pelo menos uma disciplina ao seu cadastro.</p>
+</section>
+{% else %}
+<section class="empty-state panel">
+  <div class="empty-icon">▦</div>
+  <h2>Escolha a disciplina</h2>
+  <p>Você possui mais de uma disciplina cadastrada. Escolha uma acima para abrir sua grade semanal.</p>
+</section>
+{% endif %}
+
+{% if turma_selecionada and disciplina_selecionada %}
+<section class="panel" id="banco-horas">
+  <div class="section-title">
+    <div><span class="step">04</span><div><h2>Banco de horas</h2><p>Somente aulas confirmadas pela Gestão são contabilizadas.</p></div></div>
+    <span class="total-hours">{{ total_confirmadas|floatformat:2 }} h confirmadas</span>
+  </div>
+  <div class="hours-scroll">
+    <table class="hours-table">
+      <thead><tr><th>Turma</th><th>Disciplina</th><th>Previstas</th><th>Confirmadas</th><th>Restantes</th></tr></thead>
+      <tbody>
+      {% for c,cumpr,rest in resumo_horas %}
+        <tr><td>{{ c.turma }}</td><td>{{ c.disciplina }}</td><td>{{ c.horas_previstas|floatformat:2 }} h</td><td class="hours-ok">{{ cumpr|floatformat:2 }} h</td><td>{{ rest|floatformat:2 }} h</td></tr>
+      {% empty %}<tr><td colspan="5">Nenhuma carga horária cadastrada.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<div id="qts-confirm-modal" class="qts-modal-backdrop" hidden>
+  <section class="qts-modal" role="dialog" aria-modal="true" aria-labelledby="qts-modal-title">
+    <div class="qts-modal-icon">!</div><h2 id="qts-modal-title">Atenção</h2><p id="qts-modal-message"></p>
+    <div class="qts-modal-actions"><button type="button" id="qts-modal-cancel" class="qts-modal-cancel">Cancelar</button><button type="button" id="qts-modal-ok" class="qts-modal-ok">Continuar</button></div>
+  </section>
+</div>
+<style>
+.availability-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;margin-left:5px;border-radius:999px;background:#292522;color:#fff;font-size:12px;font-weight:800;vertical-align:middle}
+.availability-count-summary{margin:5px 0 12px;color:#756d65;font-size:12px}
+.availability-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #e8e1da}
+.availability-item:last-child{border-bottom:0}
+.availability-item span{font-size:12px;font-weight:700;color:#756d65}
+.qts-modal-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(20,25,30,.58);display:flex;align-items:center;justify-content:center;padding:18px}
+.qts-modal-backdrop[hidden]{display:none}.qts-modal{width:min(460px,100%);background:#fff;border-radius:16px;padding:25px;box-shadow:0 20px 60px rgba(0,0,0,.28);border-top:6px solid #b42323;color:#282522}
+.qts-modal-icon{width:38px;height:38px;border-radius:50%;background:#fbe8e8;color:#b42323;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px}
+.qts-modal h2{font-size:20px;margin:14px 0 8px}.qts-modal p{font-size:14px;line-height:1.6;color:#5f5a55;white-space:pre-line}.qts-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.qts-modal-actions button{border-radius:9px;padding:10px 18px;font-weight:700;cursor:pointer}.qts-modal-cancel{background:#f4f1ee;color:#39332e;border:1px solid #ded6cf}.qts-modal-ok{background:#292522;color:#fff;border:1px solid #292522}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+ const modal=document.getElementById("qts-confirm-modal");if(!modal)return;let pending=null;
+ const title=modal.querySelector("#qts-modal-title"),msg=modal.querySelector("#qts-modal-message"),ok=modal.querySelector("#qts-modal-ok"),cancel=modal.querySelector("#qts-modal-cancel");
+ document.querySelectorAll("form[data-confirm]").forEach(form=>form.addEventListener("submit",function(e){if(form.dataset.confirmed==="yes"){form.dataset.confirmed="";return;}e.preventDefault();pending=form;title.textContent=form.dataset.confirmTitle||"Atenção";msg.textContent=form.dataset.confirm||"Deseja continuar?";modal.hidden=false;ok.focus();}));
+ function close(){modal.hidden=true;pending=null;}cancel.addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close();});
+ ok.addEventListener("click",function(){if(!pending){close();return;}const form=pending;pending=null;modal.hidden=true;form.dataset.confirmed="yes";form.requestSubmit();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)close();});
+});
+</script>
+<form id="marca" hidden>{% csrf_token %}</form>
+<script src="{% static 'js/qts.js' %}"></script>
+{% endblock %}

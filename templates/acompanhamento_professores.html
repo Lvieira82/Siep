@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">COORDENAÇÃO</span><h1>Acompanhamento dos Instrutores</h1><p>Quantidade de aulas e horas confirmadas por instrutor.</p></div><a class="back" href="{% url 'gestao_dashboard' %}">← Painel</a></div>
+<section class="panel"><div class="scroll-table"><table><thead><tr><th>Instrutor</th><th>Turma</th><th>Disciplina(s)</th><th>Aulas pendentes</th><th>Aulas confirmadas</th><th>Horas confirmadas</th></tr></thead><tbody>{% for item in dados %}<tr><td><strong>{{ item.professor.nome }}</strong><br><small>{{ item.professor.matricula }}</small></td><td>{{ item.turma|default:"Não vinculada" }}</td><td>{% for d in item.disciplinas %}{{ d.nome }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td><td>{{ item.marcadas }}</td><td class="hours-ok">{{ item.confirmadas }}</td><td class="hours-ok"><strong>{{ item.horas_confirmadas|floatformat:2 }} h</strong></td></tr>{% empty %}<tr><td colspan="6">Nenhum instrutor cadastrado.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,8 @@
+Django>=5.2,<6.0
+reportlab>=4.2,<5.0
+Pillow>=10.4,<13.0
+dj-database-url>=2.2,<4.0
+psycopg2-binary>=2.9,<3.0
+gunicorn>=22.0,<27.0
+whitenoise[brotli]>=6.7,<7.0
+holidays>=0.60,<1.0
